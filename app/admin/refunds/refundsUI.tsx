@@ -14,6 +14,7 @@ type Refund = {
   orderId: string;
   status: string;
   requestedAmount: number;
+  processedAmount?: number | null;
   createdAt: string;
   reason: string;
 };
@@ -164,7 +165,11 @@ export default function RefundsPageUI({ admin }: AdminProps) {
 
                       <td className="p-3 font-medium">
                         {tenant.currency}
-                        {Number(r.requestedAmount).toFixed(2)}
+                        {Number(
+                          r.status === "REFUNDED"
+                            ? (r.processedAmount ?? r.requestedAmount)
+                            : r.requestedAmount,
+                        ).toFixed(2)}
                       </td>
 
                       <td className="p-3">
