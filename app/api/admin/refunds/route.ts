@@ -59,6 +59,7 @@ export async function GET(req: Request) {
       orderId: true,
       status: true,
       requestedAmount: true,
+      processedAmount: true,
       createdAt: true,
       reason: true,
     },
