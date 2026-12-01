@@ -1116,7 +1116,10 @@ export async function processRefund(
    * Keep the refund PROCESSING until gateway confirmation.
    */
 
-  if (paymentResult.provider === "flutterwave" && paymentResult.success) {
+  if (
+    paymentResult.provider === "flutterwave" &&
+    (paymentResult.success || paymentResult.uncertain)
+  ) {
     await prisma.$transaction(async (tx) => {
       await tx.refundTransaction.create({
         data: {
@@ -1127,7 +1130,7 @@ export async function processRefund(
           currency: String(
             refund.order.paymentCurrency ?? refund.currency,
           ).toUpperCase(),
-          status: "PROCESSING",
+          status: paymentResult.uncertain ? "UNKNOWN" : "PROCESSING",
         },
       });
 
@@ -1156,7 +1159,7 @@ export async function processRefund(
       metadata: {
         provider: "flutterwave",
         reference: paymentResult.reference ?? null,
-        gatewayStatus: "PROCESSING",
+        gatewayStatus: paymentResult.uncertain ? "UNKNOWN" : "PROCESSING",
       },
     });
 
