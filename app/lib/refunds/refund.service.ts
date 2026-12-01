@@ -1105,6 +1105,76 @@ export async function processRefund(
     };
   }
 
+  /*
+   * --------------------------------------------------
+   * FLUTTERWAVE: REFUND INITIATED
+   * --------------------------------------------------
+   *
+   * Flutterwave V3 returning success means the refund
+   * was initiated, not necessarily fully disbursed.
+   *
+   * Keep the refund PROCESSING until gateway confirmation.
+   */
+
+  if (paymentResult.provider === "flutterwave" && paymentResult.success) {
+    await prisma.$transaction(async (tx) => {
+      await tx.refundTransaction.create({
+        data: {
+          refundRequestId: refund.id,
+          provider: "flutterwave",
+          transactionRef: paymentResult.reference ?? null,
+          amount: gatewayRefundAmount,
+          currency: String(
+            refund.order.paymentCurrency ?? refund.currency,
+          ).toUpperCase(),
+          status: "PROCESSING",
+        },
+      });
+
+      await tx.refundRequest.update({
+        where: { id: refund.id },
+        data: {
+          status: "PROCESSING",
+        },
+      });
+
+      await tx.order.update({
+        where: { id: refund.orderId },
+        data: {
+          refundStatus: "PROCESSING",
+        },
+      });
+    });
+
+    await createRefundTrackingEvent({
+      tenantId: tenant.id,
+      refundRequestId: refund.id,
+      status: "PROCESSING",
+      title: "Refund Submitted",
+      description:
+        "Flutterwave has received the refund request. Your refund is awaiting confirmation.",
+      metadata: {
+        provider: "flutterwave",
+        reference: paymentResult.reference ?? null,
+        gatewayStatus: "PROCESSING",
+      },
+    });
+
+    return {
+      success: true,
+      refundId: refund.id,
+      orderId: refund.orderId,
+      status: "PROCESSING",
+      provider: "flutterwave",
+      reference: paymentResult.reference ?? null,
+      refundAmount,
+      itemRefundAmount: approvedAmount,
+      shippingRefunded:
+        refundOption === "ITEMS_PLUS_SHIPPING" ? shippingCost : 0,
+      shippingIncluded: refundOption === "ITEMS_PLUS_SHIPPING",
+    };
+  }
+
   if (!paymentResult.success) {
     await prisma.$transaction(async (tx) => {
       await tx.refundRequest.update({
