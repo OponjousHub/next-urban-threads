@@ -995,30 +995,60 @@ export async function processRefund(
     }
 
     /*
-     * Preserve existing Flutterwave failure handling.
+     * FLUTTERWAVE: The outcome is uncertain.
+     * Keep the refund PROCESSING until it can be reconciled.
      */
     await prisma.$transaction(async (tx) => {
+      await tx.refundTransaction.create({
+        data: {
+          refundRequestId: refund.id,
+          provider: "flutterwave",
+          transactionRef: null,
+          amount: gatewayRefundAmount,
+          currency: String(
+            refund.order.paymentCurrency ?? refund.currency,
+          ).toUpperCase(),
+          status: "UNKNOWN",
+        },
+      });
+
       await tx.refundRequest.update({
         where: { id: refund.id },
-        data: { status: "FAILED" },
+        data: { status: "PROCESSING" },
       });
 
       await tx.order.update({
         where: { id: refund.orderId },
-        data: { refundStatus: "FAILED" },
+        data: { refundStatus: "PROCESSING" },
       });
     });
 
     await createRefundTrackingEvent({
       tenantId: tenant.id,
       refundRequestId: refund.id,
-      status: "FAILED",
-      title: "Refund Failed",
+      status: "PROCESSING",
+      title: "Refund Awaiting Reconciliation",
       description:
-        "The payment provider could not process the refund. Please contact support if the problem persists.",
+        "We could not confirm the outcome of your refund request. Please contact support while we verify its status. Do not submit another refund request.",
+      metadata: {
+        provider: "flutterwave",
+        gatewayStatus: "UNKNOWN",
+      },
     });
 
-    throw new Error("Refund payment failed.");
+    return {
+      success: true,
+      refundId: refund.id,
+      orderId: refund.orderId,
+      status: "PROCESSING",
+      provider: "flutterwave",
+      reference: null,
+      refundAmount,
+      itemRefundAmount: approvedAmount,
+      shippingRefunded:
+        refundOption === "ITEMS_PLUS_SHIPPING" ? shippingCost : 0,
+      shippingIncluded: refundOption === "ITEMS_PLUS_SHIPPING",
+    };
   }
 
   /*
