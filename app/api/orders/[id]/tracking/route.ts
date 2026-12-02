@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { TrackingEventType } from "@prisma/client";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -64,7 +65,7 @@ export async function POST(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
 
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant) {
       return NextResponse.json(
@@ -113,12 +114,22 @@ export async function POST(req: Request, { params }: RouteContext) {
 
     return NextResponse.json(event, { status: 201 });
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to create tracking event";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { error: message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("CREATE TRACKING EVENT ERROR:", error);
 
     return NextResponse.json(
-      {
-        error: "Failed to create tracking event",
-      },
+      { error: "Failed to create tracking event" },
       { status: 500 },
     );
   }
