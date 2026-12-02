@@ -1,62 +1,23 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
-export async function POST(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const tenant = await getDefaultTenant();
-  const param = await params;
-
-  if (!tenant) {
-    return NextResponse.json(
-      { error: "Default tenant not found" },
-      { status: 404 },
-    );
-  }
-
+export async function POST() {
   try {
-    const body = await req.json();
-
-    const {
-      status, // should match OrderStatus enum
-      title,
-      description, // ✅ renamed from message
-      location,
-      type, // optional (enum)
-    } = body;
-
-    // ✅ Create tracking event
-    const event = await prisma.orderTrackingEvent.create({
-      data: {
-        orderId: param.id,
-        tenantId: tenant.id,
-
-        type: type || "STATUS_CHANGE", // ✅ enum default
-        status: status || undefined, // ✅ optional enum
-
-        title,
-        description,
-        location,
-      },
-    });
-
-    // ✅ Only update order if this is a status change
-    if (status) {
-      await prisma.order.update({
-        where: { id: param.id },
-        data: { status },
-      });
-    }
-
-    return NextResponse.json(event);
-  } catch (err) {
-    console.error(err);
+    await requireAdminOrOwner();
 
     return NextResponse.json(
-      { error: "Failed to create tracking event" },
-      { status: 500 },
+      {
+        error:
+          "This tracking endpoint is deprecated. Use PATCH /api/orders/[id] to update order status.",
+      },
+      { status: 410 },
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unauthorized";
+
+    return NextResponse.json(
+      { error: message },
+      { status: message === "Forbidden" ? 403 : 401 },
     );
   }
 }
