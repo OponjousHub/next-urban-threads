@@ -10,7 +10,7 @@ type Event = {
   id: string;
   status: string;
   title?: string;
-  message?: string;
+  description?: string;
   location?: string;
   createdAt: string;
 };
@@ -89,30 +89,32 @@ export default function AdminOrderTrackingPage() {
   /* ---------------- QUICK ACTION ---------------- */
 
   const handleQuickUpdate = async (status: string) => {
-    const config = STATUS_CONFIG[status];
-    if (!config) return;
-
-    setActiveStatus(status); // 🔥 locks UI instantly
+    setActiveStatus(status);
 
     try {
-      await fetch(`/api/admin/orders/${orderId}/tracking`, {
-        method: "POST",
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: "PATCH",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           status,
-          title: config.title,
-          message: config.message,
-          location,
-          type: "STATUS_CHANGE",
+          location: location.trim() || undefined,
         }),
       });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update tracking");
+      }
 
       setLocation("");
       await fetchEvents();
     } catch (err) {
       console.error(err);
+
+      alert(err instanceof Error ? err.message : "Failed to update tracking");
     } finally {
       setActiveStatus(null);
     }
@@ -191,8 +193,8 @@ export default function AdminOrderTrackingPage() {
 
                   <p className="font-semibold">{event.title || event.status}</p>
 
-                  {event.message && (
-                    <p className="text-sm text-gray-600">{event.message}</p>
+                  {event.description && (
+                    <p className="text-sm text-gray-600">{event.description}</p>
                   )}
 
                   {event.location && (
