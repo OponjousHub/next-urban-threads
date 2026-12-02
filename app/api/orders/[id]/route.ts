@@ -96,6 +96,11 @@ export async function PATCH(
 
     const status = body.status as OrderStatus | undefined;
 
+    const location =
+      typeof body.location === "string"
+        ? body.location.trim() || undefined
+        : undefined;
+
     if (!status) {
       return NextResponse.json(
         { error: "Order status is required" },
@@ -321,6 +326,7 @@ export async function PATCH(
             status,
             title: trackingDetails.title,
             description: trackingDetails.description,
+            location,
           },
         });
       } else {
