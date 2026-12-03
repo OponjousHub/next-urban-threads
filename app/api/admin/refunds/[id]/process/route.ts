@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-
 import { processRefund } from "@/app/lib/refunds/refund.service";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 type RefundOption = "ITEMS_ONLY" | "ITEMS_PLUS_SHIPPING";
 
@@ -9,6 +9,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    await requireAdminOrOwner();
+
     const { id } = await params;
 
     if (!id) {
@@ -30,17 +32,20 @@ export async function POST(
 
     const result = await processRefund(id, refundOption);
 
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json(result);
   } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to process refund.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { success: false, message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("[PROCESS_REFUND_ERROR]", error);
 
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : "Failed to process refund.",
-      },
-      { status: 500 },
-    );
+    return NextResponse.json({ success: false, message }, { status: 400 });
   }
 }
