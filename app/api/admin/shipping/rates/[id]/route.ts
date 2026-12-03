@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 type RouteContext = {
   params: Promise<{
@@ -13,8 +13,7 @@ type RouteContext = {
  */
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
-
+    const { tenant } = await requireAdminOrOwner();
     if (!tenant) {
       return NextResponse.json(
         {
@@ -201,15 +200,23 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     return NextResponse.json(rate);
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to update shipping rate.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("[UPDATE_SHIPPING_RATE]", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to update shipping rate.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to update shipping rate." },
+      { status: 500 },
     );
   }
 }
@@ -219,8 +226,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
  */
 export async function DELETE(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
-
+    const { tenant } = await requireAdminOrOwner();
     if (!tenant) {
       return NextResponse.json(
         {
@@ -262,15 +268,23 @@ export async function DELETE(req: Request, { params }: RouteContext) {
       success: true,
     });
   } catch (error) {
-    console.error("[DELETE_SHIPPING_RATE]", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to update shipping rate.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("[UPDATE_SHIPPING_RATE]", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to delete shipping rate.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to update shipping rate." },
+      { status: 500 },
     );
   }
 }
