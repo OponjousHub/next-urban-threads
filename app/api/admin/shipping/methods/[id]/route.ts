@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 type RouteContext = {
   params: Promise<{
@@ -13,8 +13,7 @@ type RouteContext = {
  */
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
-
+    const { tenant } = await requireAdminOrOwner();
     if (!tenant) {
       return NextResponse.json(
         {
@@ -124,15 +123,23 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     return NextResponse.json(method);
   } catch (error) {
-    console.error("[UPDATE_SHIPPING_METHOD]", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Shipping method operation failed.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("SHIPPING METHOD ERROR:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to update shipping method.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Shipping method operation failed." },
+      { status: 500 },
     );
   }
 }
@@ -142,7 +149,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
  */
 export async function DELETE(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant) {
       return NextResponse.json(
@@ -206,15 +213,23 @@ export async function DELETE(req: Request, { params }: RouteContext) {
       success: true,
     });
   } catch (error) {
-    console.error("[DELETE_SHIPPING_METHOD]", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Shipping method operation failed.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("SHIPPING METHOD ERROR:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to delete shipping method.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Shipping method operation failed." },
+      { status: 500 },
     );
   }
 }
