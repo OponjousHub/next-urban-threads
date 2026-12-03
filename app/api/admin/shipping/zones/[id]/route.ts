@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
-
+import { requireAdminOrOwner } from "@/lib/server/auth";
 type RouteContext = {
   params: Promise<{
     id: string;
@@ -13,8 +12,7 @@ type RouteContext = {
  */
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
-
+    const { tenant } = await requireAdminOrOwner();
     if (!tenant) {
       return NextResponse.json(
         { message: "Tenant not found" },
@@ -98,8 +96,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
  */
 export async function DELETE(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
-
+    const { tenant } = await requireAdminOrOwner();
     if (!tenant) {
       return NextResponse.json(
         {
