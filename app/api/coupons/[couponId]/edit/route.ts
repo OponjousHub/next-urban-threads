@@ -126,13 +126,20 @@ export async function PATCH(
 
     return NextResponse.json(coupon);
   } catch (error) {
-    console.error("[UPDATE_COUPON_ERROR]", error);
+    const message =
+      error instanceof Error ? error.message : "Coupon operation failed";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("COUPON OPERATION ERROR:", error);
 
     return NextResponse.json(
-      {
-        message:
-          error instanceof Error ? error.message : "Could not update coupon",
-      },
+      { message: "Coupon operation failed." },
       { status: 500 },
     );
   }
@@ -180,13 +187,20 @@ export async function DELETE(
       success: true,
     });
   } catch (error) {
-    console.error("[DELETE_COUPON_ERROR]", error);
+    const message =
+      error instanceof Error ? error.message : "Coupon operation failed";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("COUPON OPERATION ERROR:", error);
 
     return NextResponse.json(
-      {
-        message:
-          error instanceof Error ? error.message : "Could not delete coupon",
-      },
+      { message: "Coupon operation failed." },
       { status: 500 },
     );
   }
