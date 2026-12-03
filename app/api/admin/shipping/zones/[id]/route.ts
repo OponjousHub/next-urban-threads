@@ -78,15 +78,23 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     return NextResponse.json(zone);
   } catch (error) {
-    console.error("[UPDATE_SHIPPING_ZONE]", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Shipping zone operation failed.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("SHIPPING ZONE ERROR:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to update shipping zone.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Shipping zone operation failed." },
+      { status: 500 },
     );
   }
 }
@@ -153,15 +161,23 @@ export async function DELETE(req: Request, { params }: RouteContext) {
       success: true,
     });
   } catch (error) {
-    console.error("[DELETE_SHIPPING_ZONE]", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Shipping zone operation failed.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("SHIPPING ZONE ERROR:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to delete shipping zone.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Shipping zone operation failed." },
+      { status: 500 },
     );
   }
 }
