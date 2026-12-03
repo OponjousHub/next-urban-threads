@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function POST(req: Request) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant) {
       return NextResponse.json(
@@ -166,15 +166,23 @@ export async function POST(req: Request) {
 
     return NextResponse.json(rate, { status: 201 });
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to create shipping rate.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("[CREATE_SHIPPING_RATE]", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to create shipping rate.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to create shipping rate." },
+      { status: 500 },
     );
   }
 }
