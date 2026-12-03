@@ -1,6 +1,6 @@
 import { prisma } from "@/utils/prisma";
 import { NextResponse } from "next/server";
-import { getAuthPayload } from "@/lib/server/auth";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function PATCH(
   req: Request,
@@ -14,7 +14,7 @@ export async function PATCH(
 ) {
   try {
     const { couponId } = await params;
-    const { tenant } = await getAuthPayload();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -150,7 +150,7 @@ export async function DELETE(
 ) {
   try {
     const { couponId } = await params;
-    const { tenant } = await getAuthPayload();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });

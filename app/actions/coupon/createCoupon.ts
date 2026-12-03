@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/utils/prisma";
-import { getAuthPayload } from "@/lib/server/auth";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 import { Prisma } from "@prisma/client";
 
 type CreateCouponData = {
@@ -27,7 +27,7 @@ type CreateCouponData = {
 };
 
 export async function createCoupon(data: CreateCouponData) {
-  const { tenant } = await getAuthPayload();
+  const { tenant } = await requireAdminOrOwner();
 
   if (!tenant?.id) {
     throw new Error("Tenant not found");
