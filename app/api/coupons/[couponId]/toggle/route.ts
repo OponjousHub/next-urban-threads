@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getAuthPayload } from "@/lib/server/auth";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function PATCH(
   req: Request,
@@ -14,7 +14,7 @@ export async function PATCH(
 ) {
   const { couponId } = await params;
 
-  const { tenant } = await getAuthPayload();
+  const { tenant } = await requireAdminOrOwner();
 
   const { active } = await req.json();
 
