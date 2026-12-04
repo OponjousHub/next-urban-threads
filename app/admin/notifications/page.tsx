@@ -23,7 +23,7 @@ type AdminNotification = {
 
 export default function AdminNotificationsPage() {
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
-
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
 
@@ -44,6 +44,7 @@ export default function AdminNotificationsPage() {
       const data = await res.json();
 
       setNotifications(data.notifications ?? []);
+      setUnreadCount(data.unreadCount ?? 0);
     } catch (error) {
       console.error("[ADMIN_NOTIFICATIONS_PAGE]", error);
     } finally {
@@ -105,6 +106,7 @@ export default function AdminNotificationsPage() {
                 : item,
             ),
           );
+          setUnreadCount((count) => Math.max(0, count - 1));
         }
       } catch (error) {
         console.error("Error marking notification as read:", error);
@@ -115,10 +117,6 @@ export default function AdminNotificationsPage() {
       window.location.href = notification.link;
     }
   }
-
-  const unreadCount = notifications.filter(
-    (notification) => !notification.isRead,
-  ).length;
 
   return (
     <>
