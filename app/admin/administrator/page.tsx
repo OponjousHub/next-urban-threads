@@ -12,6 +12,10 @@ export default async function AdministratorsPage() {
     redirect("/login");
   }
 
+  if (auth.role !== "ADMIN" && auth.role !== "OWNER") {
+    redirect("/");
+  }
+
   const admin = await prisma.user.findUnique({
     where: {
       id: auth.userId,

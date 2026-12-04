@@ -393,14 +393,16 @@ export default function AdministratorsPageClient() {
                 Add another administrator to help manage your store.
               </p>
 
-              <button
-                type="button"
-                onClick={openModal}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
-              >
-                <FiPlus className="h-4 w-4" />
-                Add Administrator
-              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
+                >
+                  <FiPlus className="h-4 w-4" />
+                  Add Administrator
+                </button>
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
