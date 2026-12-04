@@ -1,36 +1,38 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/app/lib/email/sendEmail";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 import { ContactSupportEmail } from "@/app/lib/email/template/contact-support";
 
 export async function POST(req: Request) {
-  const tenant = await getDefaultTenant();
-
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   try {
+    const { tenant } = await requireAdminOrOwner();
+
     const { email, name, message } = await req.json();
 
-    if (!email || !name || !message) {
+    if (
+      typeof email !== "string" ||
+      typeof name !== "string" ||
+      typeof message !== "string" ||
+      !email.trim() ||
+      !name.trim() ||
+      !message.trim()
+    ) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        { error: "Valid email, name and message are required." },
         { status: 400 },
       );
     }
 
-    // ✅ Use template in REPLY mode
     const template = ContactSupportEmail({
-      name,
-      email,
-      message,
+      name: name.trim(),
+      email: email.trim(),
+      message: message.trim(),
       tenantName: tenant.name,
       isReply: true,
     });
 
     await sendEmail({
-      to: email,
+      to: email.trim(),
       subject: template.subject,
       html: template.html,
       category: "support",
@@ -38,9 +40,20 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(error);
+    const message =
+      error instanceof Error ? error.message : "Failed to send reply.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { error: message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    console.error("[SUPPORT_REPLY_ERROR]", error);
+
     return NextResponse.json(
-      { error: "Failed to send reply" },
+      { error: "Failed to send reply." },
       { status: 500 },
     );
   }
