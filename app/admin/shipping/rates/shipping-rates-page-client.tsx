@@ -205,8 +205,18 @@ export default function ShippingRatesPageClient({ rates }: Props) {
                         {(rate.minOrderAmount !== null ||
                           rate.maxOrderAmount !== null) && (
                           <div>
-                            Order: ₦{rate.minOrderAmount ?? 0}
-                            {" - "}₦{rate.maxOrderAmount ?? "∞"}
+                            Order:{" "}
+                            {formatCurrency(
+                              Number(rate.minOrderAmount ?? 0),
+                              tenant.currency,
+                            )}
+                            {" - "}
+                            {rate.maxOrderAmount !== null
+                              ? formatCurrency(
+                                  Number(rate.maxOrderAmount),
+                                  tenant.currency,
+                                )
+                              : "∞"}
                           </div>
                         )}
 
