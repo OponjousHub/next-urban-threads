@@ -66,12 +66,12 @@ export default function SupportPageClient({
 
   // ✅ SEND REPLY
   const sendReply = async () => {
-    if (!selected || !reply) return;
+    if (!selected || !reply.trim()) return;
 
     setSending(true);
 
     try {
-      await fetch("/api/admin/support/reply", {
+      const response = await fetch("/api/admin/support/reply", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,14 +79,23 @@ export default function SupportPageClient({
         body: JSON.stringify({
           email: selected.email,
           name: selected.name,
-          message: reply,
+          message: reply.trim(),
         }),
       });
 
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(data?.error || "Failed to send reply.");
+      }
+
       setReply("");
-      appToast.success("Success", "Reply sent ✅");
+      appToast.success("Success", "Reply sent successfully.");
     } catch (err) {
-      appToast.error("Error", "Failed to send reply ❌");
+      appToast.error(
+        "Error",
+        err instanceof Error ? err.message : "Failed to send reply.",
+      );
     } finally {
       setSending(false);
     }
