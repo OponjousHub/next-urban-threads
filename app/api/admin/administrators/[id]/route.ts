@@ -69,22 +69,23 @@ export async function DELETE(req: Request, { params }: Params) {
       message: "Administrator removed successfully.",
     });
   } catch (error) {
-    console.error("DELETE ADMINISTRATOR ERROR:", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to delete administrator.";
 
-    if (error instanceof Error && error.message === "Forbidden") {
+    if (message === "Unauthorized" || message === "Forbidden") {
       return NextResponse.json(
-        {
-          message: "Only the store owner can remove administrators.",
-        },
-        { status: 403 },
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
       );
     }
 
+    console.error("DELETE ADMINISTRATOR ERROR:", error);
+
     return NextResponse.json(
-      {
-        message: "Unauthorized",
-      },
-      { status: 401 },
+      { message: "Failed to delete administrator." },
+      { status: 500 },
     );
   }
 }

@@ -44,16 +44,22 @@ export async function GET() {
       user,
     });
   } catch (error) {
-    console.error("GET ADMINISTRATORS ERROR:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to load administrators.";
 
-    if (error instanceof Error && error.message === "Forbidden") {
+    if (message === "Unauthorized" || message === "Forbidden") {
       return NextResponse.json(
-        { message: "Only the store owner can manage administrators." },
-        { status: 403 },
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
       );
     }
 
-    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    console.error("GET ADMINISTRATORS ERROR:", error);
+
+    return NextResponse.json(
+      { message: "Failed to load administrators." },
+      { status: 500 },
+    );
   }
 }
 
@@ -132,21 +138,22 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (error) {
-    console.error("CREATE ADMINISTRATOR ERROR:", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unable to create administrator.";
 
-    if (error instanceof Error && error.message === "Forbidden") {
+    if (message === "Unauthorized" || message === "Forbidden") {
       return NextResponse.json(
-        {
-          message: "Only the store owner can create administrators.",
-        },
-        { status: 403 },
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
       );
     }
 
+    console.error("CREATE ADMINISTRATOR ERROR:", error);
+
     return NextResponse.json(
-      {
-        message: "Unable to create administrator.",
-      },
+      { message: "Unable to create administrator." },
       { status: 500 },
     );
   }
