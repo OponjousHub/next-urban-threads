@@ -1,29 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getLoggedInUserId } from "@/lib/auth";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function POST(req: Request) {
   try {
-    const userId = await getLoggedInUserId();
-
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const tenant = await getDefaultTenant();
-
-    if (!tenant) {
-      return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
-    }
+    const { tenant } = await requireAdminOrOwner();
 
     const body = await req.json();
-
     const notificationId = body?.notificationId;
 
-    if (!notificationId) {
+    if (typeof notificationId !== "string" || !notificationId.trim()) {
       return NextResponse.json(
-        { error: "Notification ID is required" },
+        { error: "Notification ID is required." },
         { status: 400 },
       );
     }
@@ -38,7 +26,7 @@ export async function POST(req: Request) {
 
     if (!notification) {
       return NextResponse.json(
-        { error: "Notification not found" },
+        { error: "Notification not found." },
         { status: 404 },
       );
     }
@@ -58,10 +46,22 @@ export async function POST(req: Request) {
       notification: updatedNotification,
     });
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to mark notification as read.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { error: message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("[ADMIN_NOTIFICATION_READ]", error);
 
     return NextResponse.json(
-      { error: "Failed to mark notification as read" },
+      { error: "Failed to mark notification as read." },
       { status: 500 },
     );
   }
