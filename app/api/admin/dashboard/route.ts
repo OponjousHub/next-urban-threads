@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getActivities } from "@/lib/analytics/getActivities";
 import { getLowStockProducts } from "@/lib/data/products";
 import { OrderStatus, PaymentStatus } from "@prisma/client";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function GET() {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
     if (!tenant) {
       return NextResponse.json(
@@ -466,15 +466,21 @@ export async function GET() {
       activities,
     });
   } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Dashboard fetch failed.";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("Dashboard fetch failed:", error);
 
     return NextResponse.json(
-      {
-        message: "Dashboard fetch failed",
-      },
-      {
-        status: 500,
-      },
+      { message: "Dashboard fetch failed." },
+      { status: 500 },
     );
   }
 }

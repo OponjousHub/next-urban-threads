@@ -1,4 +1,4 @@
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 import { prisma } from "@/utils/prisma";
 import { calculateChange } from "@/lib/analytics/calculateChange";
 import { OrderStatus, PaymentStatus } from "@prisma/client";
@@ -73,11 +73,7 @@ export async function GET(req: Request) {
     // TENANT
     // ---------------------------------------------------------
 
-    const tenant = await getDefaultTenant();
-
-    if (!tenant) {
-      throw new Error("Default tenant not found");
-    }
+    const { tenant } = await requireAdminOrOwner();
 
     // ---------------------------------------------------------
     // REUSABLE REVENUE ORDER FILTER
@@ -714,19 +710,19 @@ export async function GET(req: Request) {
     // ---------------------------------------------------------
 
     const currentReturningRate =
-      currentCustomers > 0
+      currentCustomers >= MIN_RETURNING_CUSTOMERS
         ? (currentReturningCustomers / currentCustomers) * 100
-        : 0;
+        : null;
 
     const previousReturningRate =
       previousCustomers > 0
         ? (previousReturningCustomers / previousCustomers) * 100
         : 0;
 
-    const returningStats = calculateKpiChange(
-      currentReturningRate,
-      previousReturningRate,
-    );
+    const returningStats =
+      currentReturningRate === null
+        ? null
+        : calculateKpiChange(currentReturningRate, previousReturningRate);
 
     // ---------------------------------------------------------
     // CHART DEBUG VALUES
@@ -761,7 +757,7 @@ export async function GET(req: Request) {
 
       // Returning customers
       returningCustomerRate: currentReturningRate,
-      returningCustomerChange: returningStats.change,
+      returningCustomerChange: returningStats?.change,
 
       // Useful metadata for frontend/tooltips
       conversionSessions: currentSessions,
@@ -775,15 +771,23 @@ export async function GET(req: Request) {
       currency: tenant.currency,
     });
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to load revenue analytics";
+
+    if (message === "Unauthorized" || message === "Forbidden") {
+      return NextResponse.json(
+        { message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
     console.error("Admin revenue analytics failed:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to load revenue analytics",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to load revenue analytics" },
+      { status: 500 },
     );
   }
 }

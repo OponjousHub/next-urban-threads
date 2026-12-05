@@ -21,7 +21,7 @@ interface KpiData {
   customersChange: number;
   conversionRate: number | null;
   conversionChange: number | null;
-  returningCustomerRate: number;
+  returningCustomerRate: number | null;
   returningCustomerChange: number;
   currency: string;
 }
@@ -51,11 +51,15 @@ export default function DashboardAnalytics() {
     <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <KpiCard
         title="Total Revenue"
-        value={kpiData?.revenue ?? NaN}
+        value={
+          kpiData === null || kpiData.returningCustomerRate === null
+            ? NaN
+            : kpiData.returningCustomerRate
+        }
         currency={currency}
         change={kpiData?.revenueChange}
         icon={<FiDollarSign />}
-        emptyMessage="No sales yet"
+        emptyMessage="Requires at least 10 purchasing customers"
       />
 
       <KpiCard
