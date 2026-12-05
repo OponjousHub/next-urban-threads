@@ -21,8 +21,8 @@ interface KpiData {
   customersChange: number;
   conversionRate: number | null;
   conversionChange: number | null;
-  returningCustomerRate: number;
-  returningCustomerChange: number;
+  returningCustomerRate: number | null;
+  returningCustomerChange: number | null;
   currency: string;
 }
 
@@ -100,12 +100,16 @@ export default function DashboardAnalytics() {
 
       <KpiCard
         title="Returning Customers"
-        value={kpiData === null ? NaN : kpiData.returningCustomerRate}
+        value={kpiData === null ? null : kpiData.returningCustomerRate}
         suffix="%"
         decimals={1}
         icon={<FiRepeat />}
         change={kpiData?.returningCustomerChange}
-        emptyMessage="No customers yet"
+        unavailableMessage={
+          kpiData?.returningCustomerRate === null
+            ? "Requires at least 10 purchasing customers."
+            : undefined
+        }
       />
     </section>
   );
