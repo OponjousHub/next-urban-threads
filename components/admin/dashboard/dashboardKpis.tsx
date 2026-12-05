@@ -22,7 +22,7 @@ interface KpiData {
   conversionRate: number | null;
   conversionChange: number | null;
   returningCustomerRate: number | null;
-  returningCustomerChange: number;
+  returningCustomerChange: number | null;
   currency: string;
 }
 
@@ -51,15 +51,11 @@ export default function DashboardAnalytics() {
     <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <KpiCard
         title="Total Revenue"
-        value={
-          kpiData === null || kpiData.returningCustomerRate === null
-            ? NaN
-            : kpiData.returningCustomerRate
-        }
+        value={kpiData?.revenue ?? NaN}
         currency={currency}
         change={kpiData?.revenueChange}
         icon={<FiDollarSign />}
-        emptyMessage="Requires at least 10 purchasing customers"
+        emptyMessage="No sales yet"
       />
 
       <KpiCard
@@ -104,12 +100,16 @@ export default function DashboardAnalytics() {
 
       <KpiCard
         title="Returning Customers"
-        value={kpiData === null ? NaN : kpiData.returningCustomerRate}
+        value={kpiData === null ? null : kpiData.returningCustomerRate}
         suffix="%"
         decimals={1}
         icon={<FiRepeat />}
         change={kpiData?.returningCustomerChange}
-        emptyMessage="No customers yet"
+        unavailableMessage={
+          kpiData?.returningCustomerRate === null
+            ? "Requires at least 10 purchasing customers."
+            : undefined
+        }
       />
     </section>
   );
