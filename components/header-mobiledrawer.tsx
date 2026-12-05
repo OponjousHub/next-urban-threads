@@ -129,6 +129,22 @@ export function MobileDrawer({
               All
             </Link>
 
+            <Link
+              href="/products?sort=newest"
+              onClick={closeMenu}
+              className="flex items-center min-h-[52px] text-[17px] text-gray-800 hover:text-[var(--color-primary)] transition"
+            >
+              New Arrivals
+            </Link>
+
+            <Link
+              href="/products?flash=true"
+              onClick={closeMenu}
+              className="flex items-center min-h-[52px] text-[17px] text-gray-800 hover:text-[var(--color-primary)] transition"
+            >
+              Flash Deals
+            </Link>
+
             {/* CATEGORIES */}
             {categories.map((cat) => (
               <Link
@@ -164,7 +180,7 @@ export function MobileDrawer({
             </Link>
 
             <Link
-              href="/returns"
+              href="/return-policy"
               onClick={closeMenu}
               className="flex items-center min-h-[44px] text-[15px] text-gray-600 hover:text-black transition"
             >
