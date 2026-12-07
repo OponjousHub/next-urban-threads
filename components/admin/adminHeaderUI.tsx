@@ -3,6 +3,7 @@
 import { FaBars } from "react-icons/fa";
 import { useAdminSidebar } from "@/store/admin-sidebar-context";
 import AdminNotificationBell from "./notification-bell/AdminNotificationBell";
+import { FiBookOpen, FiExternalLink } from "react-icons/fi";
 
 type AdminHeaderProps = {
   title: string;
@@ -56,6 +57,20 @@ export default function AdminHeaderUI({
 
             <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
           </div>
+
+          {/* Documentation */}
+          <a
+            href="https://doc.raynta.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Documentation"
+            aria-label="Open RAYNTA Documentation"
+            className="flex h-10 w-10 items-center justify-center rounded-lg
+    border border-gray-200 bg-white text-gray-600
+    transition hover:bg-gray-50 hover:text-gray-900"
+          >
+            <FiBookOpen size={20} />
+          </a>
 
           {/* Admin Profile */}
           <div className="flex items-center gap-2 rounded-full border px-2 py-1">

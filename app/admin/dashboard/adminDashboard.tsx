@@ -6,6 +6,8 @@ import DashboardAnalytics from "../../../components/admin/dashboard/dashboardAna
 import DashboardOrders from "../../../components/admin/dashboard/dashboardOrders";
 import DashboardInventory from "../../../components/admin/dashboard/dashboardInventory";
 import DashboardSalesByCategory from "../../../components/admin/dashboard/dashboardSalesByCategory";
+import Link from "next/link";
+import { FiBookOpen, FiExternalLink } from "react-icons/fi";
 
 type RecentOrder = {
   id: string;
@@ -132,6 +134,37 @@ export default function AdminDashboard() {
         {/* Header */}
 
         <DashboardKpis />
+
+        <div className="rounded-2xl border border-[var(--color-primary-light)] bg-[var(--color-primary-lighter)] p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-white p-3 text-[var(--color-primary)] shadow-sm">
+                <FiBookOpen size={24} />
+              </div>
+
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">
+                  Need help managing your store?
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm text-gray-600">
+                  Explore the official RAYNTA documentation for step-by-step
+                  guides on store management, products, orders, payments,
+                  refunds and more.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="https://doc.raynta.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              Visit Documentation
+              <FiExternalLink size={16} />
+            </a>
+          </div>
+        </div>
 
         <DashboardAnalytics
           lowstock={data?.lowStock}
