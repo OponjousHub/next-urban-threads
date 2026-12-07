@@ -20,6 +20,7 @@ import {
   FiUser,
   FiTag,
   FiRotateCcw,
+  FiBookOpen,
 } from "react-icons/fi";
 
 interface Props {
@@ -209,6 +210,23 @@ export default function AdminSidebar({
           pathname={pathname}
           onNavigate={onNavigate}
         />
+        <a
+          href="https://doc.raynta.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-3 rounded-xl px-3 py-3.5
+    text-[15px] font-normal tracking-[-0.01em] transition-all duration-200
+    text-gray-600 hover:bg-gray-50 hover:text-gray-950"
+          title={collapsed ? "Documentation" : undefined}
+        >
+          <span className="flex shrink-0 items-center justify-center">
+            <FiBookOpen size={20} />
+          </span>
+
+          {!collapsed && (
+            <span className="truncate font-normal">Documentation</span>
+          )}
+        </a>
       </nav>
     </aside>
   );
