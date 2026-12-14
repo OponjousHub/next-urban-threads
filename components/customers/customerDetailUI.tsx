@@ -6,7 +6,6 @@ import { Country } from "country-state-city";
 
 type Props = {
   customer: any;
-  vendorId?: string;
   address?: {
     id: string;
     createdAt: Date;

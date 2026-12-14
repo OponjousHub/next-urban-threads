@@ -50,7 +50,6 @@ type OrderStatusStats = {
 };
 
 type DashboardData = {
-  storeMode: string;
   currency: string;
   timezone: string;
 
@@ -82,7 +81,6 @@ type DashboardData = {
 
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({
-    storeMode: "SINGLE_VENDOR",
     currency: "NGN",
     timezone: "UTC",
 

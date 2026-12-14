@@ -19,7 +19,6 @@ export default async function ProductDetailPage({
     where: {
       id: param.id,
       tenantId: tenant.id,
-      storeMode: tenant.storeMode,
     },
     include: {
       variants: true,

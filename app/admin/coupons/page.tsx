@@ -20,31 +20,10 @@ export default async function AdminCouponsPage() {
     throw new Error("Tenant not found");
   }
 
-  const isMultiVendor = tenant.storeMode === "MULTI_VENDOR";
-
   const [coupons, user] = await Promise.all([
     prisma.coupon.findMany({
       where: {
         tenantId: tenant.id,
-
-        // SINGLE_VENDOR:
-        // Only store-wide coupons.
-        //
-        // MULTI_VENDOR:
-        // Store-wide + vendor coupons.
-        ...(isMultiVendor
-          ? {}
-          : {
-              vendorId: null,
-            }),
-      },
-
-      include: {
-        vendor: {
-          select: {
-            name: true,
-          },
-        },
       },
 
       orderBy: {
@@ -68,7 +47,6 @@ export default async function AdminCouponsPage() {
   const couponRows = coupons.map((coupon) => ({
     id: coupon.id,
     code: coupon.code,
-    vendorName: coupon.vendor?.name ?? null,
     type: coupon.type,
     value: Number(coupon.value),
     usedCount: coupon.usedCount,
@@ -146,7 +124,7 @@ export default async function AdminCouponsPage() {
         {/* Table */}
 
         <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-          <CouponsTable coupons={couponRows} isMultiVendor={isMultiVendor} />
+          <CouponsTable coupons={couponRows} />{" "}
         </div>
       </div>
     </>

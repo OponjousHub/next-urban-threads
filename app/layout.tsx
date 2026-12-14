@@ -21,6 +21,8 @@ import {
 
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata() {
   const storeInfo = await getDefaultTenant();
 

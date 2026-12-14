@@ -18,7 +18,6 @@ export type CouponData = {
   type: "PERCENTAGE" | "FIXED";
   value: number;
   minimumAmount?: number | null;
-  vendorId?: string | null;
 };
 
 export type AppliedCoupon = {
@@ -26,5 +25,4 @@ export type AppliedCoupon = {
   code: string;
   type: "PERCENTAGE" | "FIXED";
   value: number;
-  vendorId?: string | null;
 };

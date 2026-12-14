@@ -61,17 +61,6 @@ export async function POST(req: Request) {
             ],
           },
         ],
-
-        // SINGLE_VENDOR:
-        // Only store-wide coupons.
-        //
-        // MULTI_VENDOR:
-        // Both store-wide and vendor coupons.
-        ...(tenant.storeMode === "SINGLE_VENDOR"
-          ? {
-              vendorId: null,
-            }
-          : {}),
       },
 
       orderBy: {
@@ -90,7 +79,6 @@ export async function POST(req: Request) {
         startsAt: true,
         expiresAt: true,
         active: true,
-        vendorId: true,
       },
     });
 
@@ -98,8 +86,7 @@ export async function POST(req: Request) {
 
     for (const coupon of coupons) {
       try {
-        validateCouponForCart(coupon, lines, tenant.storeMode, now);
-
+        validateCouponForCart(coupon, lines, now);
         availableCoupons.push(serializeCoupon(coupon));
       } catch {
         // Coupon exists but is not applicable

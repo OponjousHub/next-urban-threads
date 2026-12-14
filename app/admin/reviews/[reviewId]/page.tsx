@@ -38,16 +38,6 @@ export default async function VendorReviewPage({ params }: Props) {
           thumbnail: true,
           price: true,
           averageRating: true,
-
-          vendor: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              logo: true,
-              status: true,
-            },
-          },
         },
       },
     },
@@ -153,7 +143,6 @@ export default async function VendorReviewPage({ params }: Props) {
         moderationHistory={moderationHistory}
         customerContext={customerPurchaseContext}
         isAdmin={true}
-        vendor={review.product.vendor}
         role={role}
       />
     </>

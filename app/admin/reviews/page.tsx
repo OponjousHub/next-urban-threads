@@ -25,7 +25,6 @@ export default async function AdminReviewsPage() {
     prisma.review.findMany({
       where: {
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
       },
       include: {
         user: {
@@ -41,12 +40,6 @@ export default async function AdminReviewsPage() {
             id: true,
             name: true,
             slug: true,
-            vendor: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
           },
         },
       },
@@ -76,7 +69,6 @@ export default async function AdminReviewsPage() {
     createdAt: review.createdAt.toISOString(),
     product: {
       name: review.product.name,
-      vendorName: review.product.vendor?.name ?? null,
     },
     user: review.user
       ? {

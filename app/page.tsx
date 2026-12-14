@@ -1,8 +1,5 @@
-import { getStoreMode } from "@/app/lib/storeMode";
-import SingleVendorHome from "./lib/storeMode/single/page";
-import MultiVendorHome from "./lib/storeMode/multi/page";
+import SingleVendorHome from "@/components/single-home/home-page";
 
-export default async function HomePage() {
-  const mode = await getStoreMode();
-  return mode === "SINGLE_VENDOR" ? <SingleVendorHome /> : <MultiVendorHome />;
+export default function HomePage() {
+  return <SingleVendorHome />;
 }

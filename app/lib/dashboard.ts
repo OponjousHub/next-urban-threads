@@ -21,14 +21,13 @@ export async function getUserDashboardStats(
     addresses,
   ] = await Promise.all([
     prisma.order.count({
-      where: { userId, tenantId: tenant.id, storeMode: tenant.storeMode },
+      where: { userId, tenantId: tenant.id },
     }),
 
     prisma.order.count({
       where: {
         userId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
         status: {
           in: [OrderStatus.PENDING, OrderStatus.PROCESSING],
         },
@@ -39,7 +38,6 @@ export async function getUserDashboardStats(
       where: {
         userId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
         paymentStatus: PaymentStatus.PAID,
       },
       _sum: {
@@ -48,7 +46,7 @@ export async function getUserDashboardStats(
     }),
 
     prisma.order.findMany({
-      where: { userId, tenantId: tenant.id, storeMode: tenant.storeMode },
+      where: { userId, tenantId: tenant.id },
       orderBy: { createdAt: "desc" },
       take: 5,
 

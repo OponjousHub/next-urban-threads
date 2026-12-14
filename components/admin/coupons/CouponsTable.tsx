@@ -7,7 +7,6 @@ import AdminPagination from "@/components/admin/tables/AdminPagination";
 type CouponRow = {
   id: string;
   code: string;
-  vendorName: string | null;
   type: string;
   value: number;
   usedCount: number;
@@ -18,12 +17,11 @@ type CouponRow = {
 
 type Props = {
   coupons: CouponRow[];
-  isMultiVendor: boolean;
 };
 
 const PAGE_SIZE = 10;
 
-export default function CouponsTable({ coupons, isMultiVendor }: Props) {
+export default function CouponsTable({ coupons }: Props) {
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.ceil(coupons.length / PAGE_SIZE);
@@ -47,9 +45,7 @@ export default function CouponsTable({ coupons, isMultiVendor }: Props) {
           <thead className="bg-gray-50 text-left text-gray-600">
             <tr>
               <th className="px-4 py-3 font-medium">Code</th>
-              {isMultiVendor && (
-                <th className="px-4 py-3 font-medium">Vendor</th>
-              )}
+
               <th className="px-4 py-3 font-medium">Discount</th>
               <th className="px-4 py-3 font-medium">Usage</th>
               <th className="px-4 py-3 font-medium">Expires</th>
@@ -62,10 +58,6 @@ export default function CouponsTable({ coupons, isMultiVendor }: Props) {
             {visibleCoupons.map((coupon) => (
               <tr key={coupon.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3 font-medium">{coupon.code}</td>
-
-                {isMultiVendor && (
-                  <td className="px-4 py-3">{coupon.vendorName || "Store"}</td>
-                )}
 
                 <td className="px-4 py-3">
                   {coupon.type === "PERCENTAGE"

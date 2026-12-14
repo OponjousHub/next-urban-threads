@@ -10,12 +10,9 @@ import {
   FiUsers,
   FiInbox,
   FiPackage,
-  FiUserCheck,
-  FiUserPlus,
   FiStar,
   FiSettings,
   FiChevronLeft,
-  FiCreditCard,
   FiTruck,
   FiUser,
   FiTag,
@@ -36,7 +33,7 @@ export default function AdminSidebar({
   onNavigate,
 }: Props) {
   const pathname = usePathname();
-  const { tenant, storeMode } = useTenant();
+  const { tenant } = useTenant();
 
   // On mobile, always full width
   const width = isMobile
@@ -155,36 +152,7 @@ export default function AdminSidebar({
           pathname={pathname}
           onNavigate={onNavigate}
         />
-        {tenant.storeMode === "MULTI_VENDOR" && (
-          <SidebarItem
-            href="/admin/vendors/application"
-            icon={<FiUserPlus size={20} />}
-            label="Vendor Applications"
-            collapsed={collapsed}
-            pathname={pathname}
-            onNavigate={onNavigate}
-          />
-        )}
-        {tenant.storeMode === "MULTI_VENDOR" && (
-          <SidebarItem
-            href="/admin/vendors/manageVendors"
-            icon={<FiUserCheck size={20} />}
-            label="Manage Vendors"
-            collapsed={collapsed}
-            pathname={pathname}
-            onNavigate={onNavigate}
-          />
-        )}
-        {tenant.storeMode === "MULTI_VENDOR" && (
-          <SidebarItem
-            href="/admin/payouts"
-            icon={<FiCreditCard size={20} />}
-            label="Vendor Payouts"
-            collapsed={collapsed}
-            pathname={pathname}
-            onNavigate={onNavigate}
-          />
-        )}
+
         <SidebarItem
           href="/admin/refunds"
           icon={<FiRotateCcw size={20} />}

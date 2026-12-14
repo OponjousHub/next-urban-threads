@@ -11,13 +11,8 @@ import {
   hexToRgba,
 } from "@/utils/color-shades";
 
-type StoreMode = "SINGLE_VENDOR" | "MULTI_VENDOR";
-
 type TenantContextType = {
   tenant: Tenant;
-  storeMode: StoreMode;
-  isSingleVendor: boolean;
-  isMultiVendor: boolean;
   updatePrimaryColor: (color: string) => void;
 };
 
@@ -31,8 +26,6 @@ export function TenantProvider({
   children: React.ReactNode;
 }) {
   const [currentTenant, setCurrentTenant] = useState(tenant);
-
-  const storeMode = currentTenant.storeMode || "SINGLE_VENDOR";
 
   function updatePrimaryColor(color: string) {
     const primaryColor = color || "#6366f1";
@@ -69,9 +62,6 @@ export function TenantProvider({
     <TenantContext.Provider
       value={{
         tenant: currentTenant,
-        storeMode,
-        isSingleVendor: storeMode === "SINGLE_VENDOR",
-        isMultiVendor: storeMode === "MULTI_VENDOR",
         updatePrimaryColor,
       }}
     >

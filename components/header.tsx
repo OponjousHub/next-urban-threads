@@ -26,7 +26,6 @@ export default async function Header() {
       role={role}
       tenantName={tenant.name}
       categories={categories}
-      storeMode={tenant.storeMode}
     />
   );
 }

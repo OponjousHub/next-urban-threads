@@ -5,8 +5,6 @@ import {
   type RefundPaymentResult,
 } from "../payments/refundPayment";
 import InventoryService from "@/lib/inventory/inventory.service";
-
-import NotificationService from "@/lib/notifications/notification.service";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 import { createRefundTrackingEvent } from "./refund-tracking.service";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
@@ -140,8 +138,6 @@ export async function submitRefundRequest(data: RefundRequestInput) {
           },
         },
 
-        vendorId: order.vendorId,
-
         ...(cancellationRequestId
           ? {
               cancellationRequest: {
@@ -159,7 +155,6 @@ export async function submitRefundRequest(data: RefundRequestInput) {
 
         requestedAmount,
         currency: order.currency!,
-        storeMode: order.storeMode,
 
         items: {
           create: data.items.map((item) => ({
@@ -197,28 +192,6 @@ export async function submitRefundRequest(data: RefundRequestInput) {
     description:
       "Your refund request has been submitted and is awaiting review..",
   });
-
-  // Vendor notification
-  if (order.vendorId) {
-    await NotificationService.notify({
-      vendorId: order.vendorId,
-
-      setting: "refundRequested",
-
-      type: "REFUND",
-
-      title: "Refund Requested",
-
-      message: `${order.user.name ?? "A customer"} requested a refund for Order #${order.id.slice(-8)}.`,
-
-      link: `/vendor/refunds/${refund.id}`,
-
-      metadata: {
-        refundId: refund.id,
-        orderId: order.id,
-      },
-    });
-  }
 
   // Admin notification
   await AdminNotificationService.notify({
@@ -302,7 +275,6 @@ export async function approveRefund(refundId: string) {
     },
   });
 
-
   // ----------------------------
   // Customer Timeline
   // ----------------------------
@@ -315,25 +287,6 @@ export async function approveRefund(refundId: string) {
     description:
       "Your refund request has been approved and will be processed shortly.",
   });
-
-  // ----------------------------
-  // Vendor Notification
-  // ----------------------------
-
-  if (refund.vendorId) {
-    await NotificationService.notify({
-      vendorId: refund.vendorId,
-      setting: "refundApproved",
-      type: "REFUND",
-      title: "Refund Approved",
-      message: `Refund request for Order #${refund.orderId.slice(-8)} has been approved.`,
-      link: `/vendor/refunds/${refund.id}`,
-      metadata: {
-        refundId: refund.id,
-        orderId: refund.orderId,
-      },
-    });
-  }
 
   // ----------------------------
   // Admin Notification
@@ -394,7 +347,6 @@ export async function processRefund(
           product: {
             select: {
               id: true,
-              vendorId: true,
               name: true,
             },
           },
@@ -1003,28 +955,6 @@ export async function processRefund(
 
   /*
    * --------------------------------------------------
-   * Vendor Notification
-   * --------------------------------------------------
-   */
-  if (refund.vendorId) {
-    await NotificationService.notify({
-      vendorId: refund.vendorId,
-      setting: "refundCompleted",
-      type: "REFUND",
-      title: "Refund Completed",
-      message: `Refund completed for Order #${refund.orderId.slice(-8)}.`,
-      link: `/vendor/refunds/${refund.id}`,
-      metadata: {
-        refundId: refund.id,
-        orderId: refund.orderId,
-        amount: refundAmount,
-        currency: refund.currency,
-      },
-    });
-  }
-
-  /*
-   * --------------------------------------------------
    * Admin Notification
    * --------------------------------------------------
    */
@@ -1129,24 +1059,6 @@ export async function rejectRefund(refundId: string, reason: string) {
   });
 
   // ---------------------------------------------------------
-  // Vendor notification
-  // ---------------------------------------------------------
-
-  if (refund.vendorId) {
-    await NotificationService.notify({
-      vendorId: refund.vendorId,
-      setting: "refundProcessed",
-      type: "REFUND",
-      title: "Refund Rejected",
-      message: `Refund request for Order #${refund.orderId.slice(-8)} was rejected.`,
-      link: `/vendor/orders/${refund.orderId}`,
-      metadata: {
-        refundId: refund.id,
-      },
-    });
-  }
-
-  // ---------------------------------------------------------
   // Admin notification
   // ---------------------------------------------------------
 
@@ -1222,20 +1134,6 @@ export async function cancelRefund(refundId: string, userId: string) {
     description:
       "Customer cancelled the refund request before it was reviewed.",
   });
-
-  if (refund.vendorId) {
-    await NotificationService.notify({
-      vendorId: refund.vendorId,
-      setting: "refundProcessed",
-      type: "REFUND",
-      title: "Refund Cancelled",
-      message: `Customer cancelled refund request for Order #${refund.orderId.slice(-8)}.`,
-      link: `/vendor/orders/${refund.orderId}`,
-      metadata: {
-        refundId,
-      },
-    });
-  }
 
   await AdminNotificationService.notify({
     type: "REFUND_CANCELLED",

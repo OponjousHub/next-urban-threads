@@ -12,6 +12,4 @@ export type Tenant = {
   currency: string;
   heroImage?: string | null;
   heroTitle?: string | null;
-
-  storeMode: "SINGLE_VENDOR" | "MULTI_VENDOR";
 };

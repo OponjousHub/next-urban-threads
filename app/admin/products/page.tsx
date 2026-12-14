@@ -129,8 +129,6 @@ export default async function ProductsPage({
 
     tenantId: tenant.id,
 
-    storeMode: tenant.storeMode,
-
     ...(q
       ? {
           OR: [
@@ -214,7 +212,6 @@ export default async function ProductsPage({
     prisma.category.findMany({
       where: {
         tenantId: tenant.id,
-        // storeMode: tenant.storeMode,
       },
       orderBy: {
         name: "asc",
@@ -355,7 +352,11 @@ export default async function ProductsPage({
             PAGINATION
         ===================================================== */}
 
-        <Pagination totalPages={totalPages} totalItems={totalProducts} pageSize={pageSize} />
+        <Pagination
+          totalPages={totalPages}
+          totalItems={totalProducts}
+          pageSize={pageSize}
+        />
       </div>
     </>
   );

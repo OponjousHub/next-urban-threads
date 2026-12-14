@@ -32,7 +32,6 @@ export async function POST(req: Request) {
       where: {
         id: notificationId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
       },
     });
 

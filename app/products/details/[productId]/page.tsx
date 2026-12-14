@@ -38,7 +38,6 @@ export default async function ProductDetailPage({
     where: {
       productId,
       tenantId: tenant.id,
-      storeMode: tenant.storeMode,
       status: "APPROVED",
     },
     include: { user: true },

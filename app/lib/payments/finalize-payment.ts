@@ -2,7 +2,6 @@ import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/utils/prisma";
-import NotificationService from "@/lib/notifications/notification.service";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 import orderConfirmationEmail from "@/app/lib/email/template/orderConfirmation";
 import merchantPaymentReceivedEmail from "@/app/lib/email/template/merchantPaymentReceived";
@@ -335,54 +334,6 @@ export async function finalizePayment(
     }
 
     /*
-     * STEP 4: Notify the vendor.
-     */
-    try {
-      await assertLeaseOwnership();
-
-      if (order.vendorId) {
-        await NotificationService.notify({
-          vendorId: order.vendorId,
-          setting: "paymentReceived",
-          type: "PAYMENT",
-          title: "Payment Received",
-          message: `Payment received for order ${order.id
-            .slice(-8)
-            .toUpperCase()}.`,
-          link: `/vendor/orders/${order.id}`,
-          dedupeKey: `payment-received:${order.id}`,
-          metadata: {
-            orderId: order.id,
-            paymentReference: order.paymentReference,
-
-            // Actual amount charged to the customer
-            amount: Number(order.paymentAmount ?? order.totalAmount),
-            currency: order.paymentCurrency ?? order.currency,
-
-            // Original store order amount
-            originalAmount: Number(order.totalAmount),
-            originalCurrency: order.currency,
-          },
-        });
-      }
-
-      await assertLeaseOwnership();
-
-      await prisma.paymentFinalization.updateMany({
-        where: {
-          orderId: order.id,
-          lockToken,
-        },
-        data: {
-          vendorNotified: true,
-        },
-      });
-    } catch (error) {
-      if (leaseLost) throw error;
-      await recordError("Vendor notification", error);
-    }
-
-    /*
      * STEP 5: Notify administrators.
      */
     try {
@@ -635,7 +586,6 @@ export async function finalizePayment(
     const complete =
       finalization.couponUsageProcessed &&
       finalization.trackingEventCreated &&
-      finalization.vendorNotified &&
       finalization.adminNotified &&
       finalization.confirmationEmailSent &&
       finalization.merchantPaymentEmailSent;

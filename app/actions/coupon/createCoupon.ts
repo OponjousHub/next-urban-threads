@@ -5,8 +5,6 @@ import { getAuthPayload } from "@/lib/server/auth";
 import { Prisma } from "@prisma/client";
 
 type CreateCouponData = {
-  vendorId?: string | null;
-
   code: string;
 
   description?: string;
@@ -47,34 +45,6 @@ export async function createCoupon(data: CreateCouponData) {
 
   if (data.type === "PERCENTAGE" && value > 100) {
     throw new Error("Percentage discount cannot exceed 100%.");
-  }
-
-  // ---------------------------------------------------------
-  // Store mode rules
-  // ---------------------------------------------------------
-
-  if (tenant.storeMode === "SINGLE_VENDOR" && data.vendorId) {
-    throw new Error("Vendor coupons are not available in single-vendor mode.");
-  }
-
-  // ---------------------------------------------------------
-  // Vendor validation
-  // ---------------------------------------------------------
-
-  if (tenant.storeMode === "MULTI_VENDOR" && data.vendorId) {
-    const vendor = await prisma.vendor.findFirst({
-      where: {
-        id: data.vendorId,
-        tenantId: tenant.id,
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    if (!vendor) {
-      throw new Error("Vendor not found for this store.");
-    }
   }
 
   // ---------------------------------------------------------
@@ -132,16 +102,6 @@ export async function createCoupon(data: CreateCouponData) {
             id: tenant.id,
           },
         },
-
-        ...(data.vendorId
-          ? {
-              vendor: {
-                connect: {
-                  id: data.vendorId,
-                },
-              },
-            }
-          : {}),
       },
     });
 
@@ -169,8 +129,6 @@ export async function createCoupon(data: CreateCouponData) {
       active: coupon.active,
 
       tenantId: coupon.tenantId,
-
-      vendorId: coupon.vendorId,
 
       createdAt: coupon.createdAt.toISOString(),
 

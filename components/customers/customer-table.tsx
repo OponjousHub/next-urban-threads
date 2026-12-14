@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/store/tenant-provider-context";
-import { Vendor } from "@prisma/client";
 
 type Customer = {
   id: string;
@@ -18,10 +17,9 @@ type Customer = {
 
 type Props = {
   customers: Customer[];
-  vendor: Vendor;
 };
 
-export function CustomerTable({ customers, vendor }: Props) {
+export function CustomerTable({ customers }: Props) {
   const { tenant } = useTenant();
   const router = useRouter();
   return (
@@ -49,9 +47,7 @@ export function CustomerTable({ customers, vendor }: Props) {
               customers.map((customer) => (
                 <tr
                   key={customer.id}
-                  onClick={() =>
-                    router.push(`/vendor/customers/${customer.id}`)
-                  }
+                  onClick={() => router.push(`/admin/customers/${customer.id}`)}
                   className="border-t hover:bg-gray-50 cursor-pointer"
                 >
                   <td className="px-4 py-4 font-medium">{customer.name}</td>

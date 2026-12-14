@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { FiShoppingCart, FiMenu } from "react-icons/fi";
-import { useTenant } from "@/store/tenant-provider-context";
 import { useCart } from "@/store/cart-context";
 import UserMenu from "./header-userMenu";
 import { MobileDrawer } from "./header-mobiledrawer";
@@ -41,7 +40,6 @@ const HeaderClient = ({
   role: string | null;
   tenantName: string;
   categories: Category[];
-  storeMode: string;
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { cartItems } = useCart();
@@ -51,7 +49,6 @@ const HeaderClient = ({
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<Product[]>([]);
-  const { isMultiVendor, isSingleVendor } = useTenant();
 
   const router = useRouter();
   const pathname = usePathname();
@@ -180,16 +177,6 @@ const HeaderClient = ({
               Home
             </Link>
 
-            {/* MULTI VENDOR ONLY */}
-            {isMultiVendor && (
-              <Link
-                href="/stores"
-                className="hover:text-[var(--color-primary)] transition"
-              >
-                Stores
-              </Link>
-            )}
-
             {/* SHOP DROPDOWN */}
             <div className="group relative">
               <span className="cursor-pointer hover:text-[var(--color-primary)]">
@@ -260,25 +247,12 @@ const HeaderClient = ({
               </div>
             </div>
 
-            {/* SINGLE VENDOR ONLY */}
-            {isSingleVendor && (
-              <Link
-                href="/contact"
-                className="hover:text-[var(--color-primary)] transition"
-              >
-                Contact
-              </Link>
-            )}
-
-            {/* MULTI VENDOR ONLY */}
-            {isMultiVendor && (
-              <Link
-                href="/seller/register"
-                className="hover:text-[var(--color-primary)] transition"
-              >
-                Become Seller
-              </Link>
-            )}
+            <Link
+              href="/contact"
+              className="hover:text-[var(--color-primary)] transition"
+            >
+              Contact
+            </Link>
           </nav>
 
           {/* SEARCH */}
@@ -419,7 +393,6 @@ const HeaderClient = ({
         setMenuOpen={setMenuOpen}
         categories={categories}
         user={user}
-        isMultiVendor={isMultiVendor}
       />
     </>
   );

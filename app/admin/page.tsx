@@ -34,14 +34,15 @@ export default async function AdminDashboardPage() {
     email: user?.email,
     avatarUrl: user?.avatarUrl,
   };
+
   return (
     <>
       <AdminHeaderUI
-        title={`${tenant?.storeMode === "MULTI_VENDOR" ? "Marketplace Overview." : "Dashboard Overview"}`}
-        subtitle={`Here's what's happening ${tenant?.storeMode === "MULTI_VENDOR" ? "across all vendors." : "in your store"} `}
+        title="Dashboard Overview"
+        subtitle="Here's what's happening in your store."
         admin={admin}
       />
-      <AdminDashboard />;
+      <AdminDashboard />
     </>
   );
 }

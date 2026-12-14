@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { cloudinaryImage } from "@/utils/cloudinary-url";
 import { ProductSkeleton } from "@/components/products/productSkeleton";
 import QuickViewModal from "@/components/products/quickViewModal";
-import { useTenant } from "@/store/tenant-provider-context";
 import ProductCard from "@/components/products/product-card";
 import { Product } from "@/types/product";
 
@@ -20,16 +19,8 @@ export default function AllProductsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const { tenant } = useTenant();
-
-  const isMultiVendor = tenant.storeMode === "MULTI_VENDOR";
-
-  const isSingleVendor = tenant.storeMode === "SINGLE_VENDOR";
-
   /* Dynamic grid */
-  const gridClass = isSingleVendor
-    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-    : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4";
+  const gridClass = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   const category = searchParams.get("category");
   const featured = searchParams.get("featured");
@@ -96,13 +87,7 @@ export default function AllProductsPage() {
 
   useEffect(() => {
     loadProducts(1, true);
-  }, [
-    category,
-    featured,
-    flash,
-    searchQuery,
-    tenant.storeMode, // 🔥 reacts immediately
-  ]);
+  }, [category, featured, flash, searchQuery]);
 
   /* CATEGORIES */
 
@@ -143,7 +128,7 @@ export default function AllProductsPage() {
 
   if (loadingProducts || loadingCategories) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div className={`grid ${gridClass} gap-6`}>
         {Array.from({
           length: 8,
         }).map((_, i) => (
@@ -164,7 +149,7 @@ export default function AllProductsPage() {
       return cat ? `${cat.name} Products` : "Products";
     }
 
-    return isMultiVendor ? "Marketplace Products" : "All Products";
+    return "All Products";
   };
 
   return (

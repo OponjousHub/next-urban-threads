@@ -11,7 +11,6 @@ import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 type Props = {
   mode?: "create" | "edit";
   coupon?: any;
-  vendorId?: string;
   basePath: string;
   admin?: {
     name?: string | null;
@@ -23,14 +22,12 @@ type Props = {
 export default function CouponForm({
   mode = "create",
   coupon,
-  vendorId,
   basePath,
   admin,
 }: Props) {
   const router = useRouter();
 
   const isEdit = mode === "edit";
-  const isVendorCoupon = Boolean(vendorId);
 
   const [loading, setLoading] = useState(false);
 
@@ -93,7 +90,6 @@ export default function CouponForm({
         }
       } else {
         await createCoupon({
-          vendorId,
           ...form,
         });
       }
@@ -137,21 +133,11 @@ export default function CouponForm({
           <div className="rounded-2xl border bg-white p-6">
             <h3 className="mb-2 font-semibold">Coupon Scope</h3>
 
-            <div
-              className={`rounded-xl border p-4 ${
-                isVendorCoupon
-                  ? "border-blue-200 bg-blue-50"
-                  : "border-green-200 bg-green-50"
-              }`}
-            >
-              <p className="font-medium">
-                {isVendorCoupon ? "Vendor Coupon" : "Store-wide Coupon"}
-              </p>
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+              <p className="font-medium">Store-wide Coupon</p>
 
               <p className="mt-1 text-sm text-gray-600">
-                {isVendorCoupon
-                  ? "This coupon applies only to products belonging to this vendor."
-                  : "This coupon applies to all products in the store."}
+                This coupon applies to all eligible products in the store.
               </p>
             </div>
           </div>
@@ -285,9 +271,7 @@ export default function CouponForm({
               </p>
 
               <p className="mt-3 text-xs font-medium text-gray-500">
-                {isVendorCoupon
-                  ? "Valid for this vendor's products"
-                  : "Valid store-wide"}
+                Valid store-wide
               </p>
             </div>
 

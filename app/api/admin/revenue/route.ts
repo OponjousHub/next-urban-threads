@@ -85,7 +85,6 @@ export async function GET(req: Request) {
 
     const revenueOrderFilter = {
       tenantId: tenant.id,
-      storeMode: tenant.storeMode,
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -181,7 +180,6 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           status: "REFUNDED",
           updatedAt: {
             gte: startDate,
@@ -202,7 +200,6 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           status: "REFUNDED",
           updatedAt: {
             gte: previousStartDate,
@@ -265,7 +262,6 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           startedAt: {
             gte: startDate,
           },
@@ -279,7 +275,6 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           startedAt: {
             gte: previousStartDate,
             lt: startDate,
@@ -294,7 +289,6 @@ export async function GET(req: Request) {
       prisma.order.findMany({
         where: {
           ...revenueOrderFilter,
-          storeMode: tenant.storeMode,
           createdAt: {
             gte: startDate,
             lt: chartEndExclusive,
@@ -335,8 +329,6 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
-
           createdAt: {
             gte: startDate,
           },
@@ -366,8 +358,6 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
-
           createdAt: {
             gte: previousStartDate,
             lt: startDate,

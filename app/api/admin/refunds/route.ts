@@ -16,7 +16,6 @@ export async function GET(req: Request) {
 
   const where = {
     tenantId: tenant.id,
-    storeMode: tenant.storeMode,
   };
 
   const [

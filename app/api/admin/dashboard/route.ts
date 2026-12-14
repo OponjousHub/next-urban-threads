@@ -26,7 +26,6 @@ export async function GET() {
      */
     const revenueOrderFilter = {
       tenantId: tenant.id,
-      storeMode: tenant.storeMode,
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -93,7 +92,6 @@ export async function GET() {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           status: "REFUNDED",
         },
         select: {
@@ -150,7 +148,6 @@ export async function GET() {
       prisma.order.findMany({
         where: {
           ...revenueOrderFilter,
-          // storeMode: tenant.storeMode,
         },
         take: 5,
         orderBy: {
@@ -191,7 +188,6 @@ export async function GET() {
           // Explicitly scope the product itself.
           product: {
             tenantId: tenant.id,
-            storeMode: tenant.storeMode,
             deletedAt: null,
           },
         },
@@ -206,7 +202,6 @@ export async function GET() {
               id: true,
               name: true,
               images: true,
-              storeMode: true,
             },
           },
         },
@@ -219,7 +214,6 @@ export async function GET() {
         by: ["status"],
         where: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
         },
         _count: {
           id: true,
@@ -439,7 +433,6 @@ export async function GET() {
      */
 
     return NextResponse.json({
-      storeMode: tenant.storeMode,
       currency: tenant.currency,
       timezone: tenant.timezone,
 

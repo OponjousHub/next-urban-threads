@@ -1,5 +1,6 @@
-import NotificationService from "@/lib/notifications/notification.service";
+import { AdminNotificationType } from "@prisma/client";
 import { prisma } from "@/utils/prisma";
+import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 
 const LOW_STOCK_LIMIT = 5;
 
@@ -10,66 +11,48 @@ export async function checkInventoryNotification({
   productId: string;
   variantId?: string | null;
 }) {
-  if (!variantId) {
-    return;
-  }
-
   const product = await prisma.product.findUnique({
-    where: {
-      id: productId,
-    },
-    include: {
-      variants: true,
-    },
+    where: { id: productId },
+    include: { variants: true },
   });
 
-  if (!product || !product.vendorId) {
-    return;
+  if (!product) return;
+
+  let stock = product.stock;
+  let variantName: string | null = null;
+
+  if (variantId) {
+    const variant = product.variants.find((item) => item.id === variantId);
+
+    if (!variant) return;
+
+    stock = variant.stock;
+    variantName = [variant.color, variant.size].filter(Boolean).join(" / ");
   }
 
-  const variant = product.variants.find((v) => v.id === variantId);
+  if (stock > LOW_STOCK_LIMIT) return;
 
-  if (!variant) {
-    return;
-  }
+  const isOutOfStock = stock === 0;
 
-  const variantName = [variant.color, variant.size].filter(Boolean).join(" / ");
+  const type: AdminNotificationType = isOutOfStock
+    ? "OUT_OF_STOCK"
+    : "LOW_STOCK";
 
-  // OUT OF STOCK
-  if (variant.stock === 0) {
-    await NotificationService.notify({
-      vendorId: product.vendorId,
-      setting: "outOfStock",
-      type: "INVENTORY",
-      title: "Out of Stock",
-      message: `${product.name}
-${[variant.color, variant.size].filter(Boolean).join(" / ")}
-is now out of stock.`,
-      link: `/vendor/products/${product.id}`,
-      metadata: {
-        productId: product.id,
-        variantId: variant.id,
-      },
-    });
+  const productLabel = variantName
+    ? `${product.name} (${variantName})`
+    : product.name;
 
-    return;
-  }
-
-  // LOW STOCK
-  if (variant.stock > 0 && variant.stock <= LOW_STOCK_LIMIT) {
-    await NotificationService.notify({
-      vendorId: product.vendorId,
-      setting: "lowStock",
-      type: "INVENTORY",
-      title: "Low Stock",
-      message: `${product.name}
-${[variant.color, variant.size].filter(Boolean).join(" / ")}
-Only ${variant.stock} left.`,
-      link: `/vendor/products/${product.id}`,
-      metadata: {
-        productId: product.id,
-        variantId: variant.id,
-      },
-    });
-  }
+  await AdminNotificationService.notify({
+    type,
+    title: isOutOfStock ? "Out of Stock" : "Low Stock",
+    message: isOutOfStock
+      ? `${productLabel} is now out of stock.`
+      : `${productLabel} has only ${stock} units remaining.`,
+    link: "/admin/products",
+    metadata: {
+      productId: product.id,
+      variantId: variantId ?? null,
+      stock,
+    },
+  });
 }

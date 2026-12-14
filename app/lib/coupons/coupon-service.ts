@@ -1,4 +1,4 @@
-import { Prisma, StoreMode } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/utils/prisma";
 
 export type CouponCartItem = {
@@ -8,7 +8,6 @@ export type CouponCartItem = {
 
 export type CouponLine = {
   productId: string;
-  vendorId: string | null;
   quantity: number;
   remaining: Prisma.Decimal;
 };
@@ -18,7 +17,6 @@ export type CouponCalculation = {
   code: string;
   type: "PERCENTAGE" | "FIXED";
   value: number;
-  vendorId: string | null;
   eligibleSubtotal: Prisma.Decimal;
   discountAmount: Prisma.Decimal;
 };
@@ -54,7 +52,6 @@ export async function getCouponCartLines(
     select: {
       id: true,
       price: true,
-      vendorId: true,
     },
   });
 
@@ -75,7 +72,6 @@ export async function getCouponCartLines(
 
     return {
       productId: product.id,
-      vendorId: product.vendorId,
       quantity,
       remaining: new Prisma.Decimal(product.price).mul(quantity),
     };
@@ -89,21 +85,9 @@ export function getCartSubtotal(lines: CouponLine[]) {
   );
 }
 
-function getEligibleLineIndexes(
-  coupon: {
-    vendorId: string | null;
-  },
-  lines: CouponLine[],
-) {
+function getEligibleLineIndexes(lines: CouponLine[]) {
   return lines
     .map((line, index) => ({ line, index }))
-    .filter(({ line }) => {
-      if (!coupon.vendorId) {
-        return true;
-      }
-
-      return line.vendorId === coupon.vendorId;
-    })
     .filter(({ line }) => line.remaining.greaterThan(0))
     .map(({ index }) => index);
 }
@@ -120,10 +104,8 @@ export function validateCouponForCart(
     startsAt: Date | null;
     expiresAt: Date | null;
     active: boolean;
-    vendorId: string | null;
   },
   lines: CouponLine[],
-  storeMode: StoreMode,
   now = new Date(),
 ): CouponCalculation {
   if (!coupon.active) {
@@ -142,19 +124,10 @@ export function validateCouponForCart(
     throw new Error(`Coupon "${coupon.code}" usage limit reached.`);
   }
 
-  // Vendor coupons are completely unavailable in SINGLE_VENDOR mode.
-  if (storeMode === "SINGLE_VENDOR" && coupon.vendorId) {
-    throw new Error(`Coupon "${coupon.code}" is not available.`);
-  }
-
-  const eligibleIndexes = getEligibleLineIndexes(coupon, lines);
+  const eligibleIndexes = getEligibleLineIndexes(lines);
 
   if (eligibleIndexes.length === 0) {
-    throw new Error(
-      coupon.vendorId
-        ? `Coupon "${coupon.code}" is only valid for products from its assigned vendor.`
-        : `Coupon "${coupon.code}" is not applicable to this cart.`,
-    );
+    throw new Error(`Coupon "${coupon.code}" is not applicable to this cart.`);
   }
 
   const eligibleSubtotal = eligibleIndexes.reduce(
@@ -194,7 +167,6 @@ export function validateCouponForCart(
     code: coupon.code,
     type: coupon.type,
     value: Number(coupon.value),
-    vendorId: coupon.vendorId,
     eligibleSubtotal,
     discountAmount,
   };
@@ -215,16 +187,13 @@ export function validateCouponForCart(
  */
 export function applyCouponDiscountToLines(
   lines: CouponLine[],
-  coupon: {
-    vendorId: string | null;
-  },
   discountAmount: Prisma.Decimal,
 ) {
   if (discountAmount.lessThanOrEqualTo(0)) {
     return;
   }
 
-  const eligibleIndexes = getEligibleLineIndexes(coupon, lines);
+  const eligibleIndexes = getEligibleLineIndexes(lines);
 
   if (eligibleIndexes.length === 0) {
     return;
@@ -260,7 +229,6 @@ export function serializeCoupon(coupon: {
   type: "PERCENTAGE" | "FIXED";
   value: Prisma.Decimal;
   minimumAmount?: Prisma.Decimal | null;
-  vendorId?: string | null;
 }) {
   return {
     id: coupon.id,
@@ -270,6 +238,5 @@ export function serializeCoupon(coupon: {
     value: Number(coupon.value),
     minimumAmount:
       coupon.minimumAmount != null ? Number(coupon.minimumAmount) : null,
-    vendorId: coupon.vendorId ?? null,
   };
 }

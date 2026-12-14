@@ -14,7 +14,6 @@ type ReviewRow = {
   createdAt: string;
   product: {
     name: string;
-    vendorName: string | null;
   };
   user: {
     name: string | null;
@@ -46,7 +45,6 @@ export default function ReviewsTable({ reviews }: Props) {
               <th className="px-4 py-3">Review</th>
               <th className="px-4 py-3">Product</th>
               <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Vendor</th>
               <th className="px-4 py-3">Rating</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Created</th>
@@ -90,10 +88,6 @@ export default function ReviewsTable({ reviews }: Props) {
                     <div className="text-xs text-gray-500">
                       {review.user?.email}
                     </div>
-                  </td>
-
-                  <td className="px-4 py-4">
-                    {review.product.vendorName || "-"}
                   </td>
 
                   <td className="px-4 py-4">

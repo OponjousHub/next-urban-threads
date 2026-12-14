@@ -1,12 +1,11 @@
 import { prisma } from "@/utils/prisma";
-import { Prisma, StoreMode } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import slugify from "slugify";
 
 export default class ProductRepository {
   static create(
     data: Omit<Prisma.ProductCreateInput, "tenant">,
     tenantId: string,
-    storeMode: StoreMode | undefined,
   ) {
     const slug = slugify(data.name, { lower: true, strict: true });
 
@@ -23,7 +22,6 @@ export default class ProductRepository {
         tenant: {
           connect: { id: tenantId },
         },
-        storeMode: storeMode,
         slug,
         thumbnail,
         images: imagesArray.length ? { set: imagesArray } : undefined,
@@ -38,12 +36,11 @@ export default class ProductRepository {
     return prisma.product.findMany(filters);
   }
 
-  static findById(id: string, tenantId: string, storeMode: StoreMode) {
+  static findById(id: string, tenantId: string) {
     return prisma.product.findFirst({
       where: {
         id,
         tenantId,
-        storeMode,
         deletedAt: null,
       },
       include: {

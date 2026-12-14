@@ -136,19 +136,11 @@ export async function POST(req: Request) {
         );
       }
 
-      const calculation = validateCouponForCart(
-        coupon,
-        workingLines,
-        tenant.storeMode,
-      );
+      const calculation = validateCouponForCart(coupon, workingLines);
 
       calculations.push(calculation);
 
-      applyCouponDiscountToLines(
-        workingLines,
-        coupon,
-        calculation.discountAmount,
-      );
+      applyCouponDiscountToLines(workingLines, calculation.discountAmount);
     }
 
     const totalDiscount = calculations.reduce(

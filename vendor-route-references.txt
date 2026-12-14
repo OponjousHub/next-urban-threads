@@ -1,0 +1,208 @@
+app/account/become-vendor/page.tsx:33:      const res = await fetch("/api/vendor/apply", {
+app/account/vendor-application/page.tsx:8:} from "@/components/vendor/application-status";
+app/account/vendor-application/page.tsx:20:    redirect("/account/become-vendor");
+app/admin/payouts/page.tsx:4:import AdminPayoutTable from "@/components/admin/payouts/admin-payout-table";
+app/admin/payouts/page.tsx:5:import AdminStatCard from "@/components/vendor/payouts/payout-stat-card";
+app/admin/vendors/[id]/page.tsx:3:import VendorApprovalReview from "../../../../components/admin/vendors/vendorApplicationReview";
+app/admin/vendors/application/page.tsx:1:import VendorAprovalPage from "@/components/admin/vendors/vendorApprovalPage";
+app/admin/vendors/manage/[vendorId]/orders/page.tsx:2:import VendorOrdersPage from "@/components/admin/vendors/vendorOrdersPage";
+app/admin/vendors/manage/[vendorId]/page.tsx:1:import VendorDetailPage from "@/components/admin/vendors/vendorDetailPage";
+app/admin/vendors/manage/[vendorId]/products/page.tsx:1:import VendorProductsPage from "@/components/admin/vendors/vendorProductsPage";
+app/admin/vendors/manageVendors/page.tsx:1:import VendorManagementPage from "@/components/admin/vendors/vendorManagementPage";
+app/api/admin/vendors/application/[id]/approve/route.ts:1:import { approveVendorApplication } from "@/app/lib/services/vendor/approveVendorApplication";
+app/api/admin/vendors/application/[id]/reject/route.ts:3:import { rejectVendorApplication } from "@/app/lib/services/vendor/rejectVendorApplication";
+app/api/admin/vendors/application/bulk-approve/route.ts:1:import { approveVendorApplication } from "@/app/lib/services/vendor/approveVendorApplication";
+app/api/admin/vendors/manage/[vendorId]/reactivate/route.ts:2:import { reactivateVendor } from "@/app/lib/services/vendor/reactivateVendor";
+app/api/admin/vendors/manage/[vendorId]/suspend/route.ts:1:import { suspendVendor } from "@/app/lib/services/vendor/suspendVendor";
+app/api/checkout/route.ts:779:        link: `/vendor/orders/${order.id}`,
+app/api/reviews/create/route.ts:180:        link: `/vendor/reviews/${review.id}`,
+app/api/store/follow/route.ts:54:      link: `/vendor/followers`,
+app/api/vendor/dashboard/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/legal/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/notifications/[id]/read/route.ts:4:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/notifications/route.ts:4:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/payouts/request/route.ts:4:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/settings/bank/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/settings/policies/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/settings/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/api/vendor/settings/social/route.ts:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/lib/payments/finalize-payment.ts:352:          link: `/vendor/orders/${order.id}`,
+app/lib/refunds/paystack-refund-webhook.ts:486:        link: `/vendor/refunds/${refund.id}`,
+app/lib/refunds/refund.service.ts:214:      link: `/vendor/refunds/${refund.id}`,
+app/lib/refunds/refund.service.ts:330:      link: `/vendor/refunds/${refund.id}`,
+app/lib/refunds/refund.service.ts:1016:      link: `/vendor/refunds/${refund.id}`,
+app/lib/refunds/refund.service.ts:1142:      link: `/vendor/orders/${refund.orderId}`,
+app/lib/refunds/refund.service.ts:1233:      link: `/vendor/orders/${refund.orderId}`,
+app/stores/[slug]/page.tsx:3:import VendorHero from "@/components/storefront/vendor-hero";
+app/stores/[slug]/page.tsx:4:import VendorStoreContent from "@/components/store/vendor-store-content";
+app/vendor/analytics/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/analytics/page.tsx:3:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/analytics/page.tsx:5:import CustomerGrowthChart from "@/components/vendor/analytics/customer-growth-chart";
+app/vendor/analytics/page.tsx:6:import SalesByStatus from "@/components/vendor/analytics/sales-by-status";
+app/vendor/analytics/page.tsx:582:                          href={`/vendor/products/${product.id}`}
+app/vendor/coupons/[couponId]/edit/page.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/coupons/[couponId]/edit/page.tsx:4:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/coupons/[couponId]/edit/page.tsx:56:        basePath={"/vendor/coupons"}
+app/vendor/coupons/[couponId]/page.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/coupons/[couponId]/page.tsx:4:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/coupons/[couponId]/page.tsx:106:        basePath="/vendor/coupons"
+app/vendor/coupons/new/page.tsx:1:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/coupons/new/page.tsx:2:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/coupons/new/page.tsx:16:      <CouponForm vendorId={vendor?.id} basePath="/vendor/coupons" />
+app/vendor/coupons/page.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/coupons/page.tsx:4:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/coupons/page.tsx:71:          href="/vendor/coupons/new"
+app/vendor/coupons/page.tsx:160:                          href={`/vendor/coupons/${coupon.id}`}
+app/vendor/customers/[userId]/page.tsx:4:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/customers/page.tsx:1:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/customers/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/inventory/low-stock/page.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/inventory/low-stock/page.tsx:5:import VendorHeader from "@/components/vendor/vendorHeader";
+app/vendor/inventory/low-stock/page.tsx:107:                      href={`/vendor/products/${variant.product.id}/edit`}
+app/vendor/layout.tsx:1:import VendorSidebar from "@/components/vendor/vendorSidebar";
+app/vendor/layout.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/layout.tsx:4:import { VendorSidebarProvider } from "@/store/vendor-sidebar-context";
+app/vendor/notifications/page.tsx:4:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/notifications/page.tsx:5:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/notifications/page.tsx:49:    redirect("/vendor");
+app/vendor/notifications/page.tsx:89:              href={notification.link ?? "/vendor/notifications"}
+app/vendor/orders/[id]/page.tsx:3:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/orders/[id]/page.tsx:5:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/orders/[id]/page.tsx:87:      <OrderDetails order={formattedOrder} basePath={"/vendor/orders"} />;
+app/vendor/orders/[id]/tracking/page.tsx:1:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/orders/[id]/tracking/page.tsx:2:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/orders/page.tsx:5:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/orders/page.tsx:6:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/orders/page.tsx:146:          <OrderFilters basePath={"/vendor/orders"} />
+app/vendor/orders/page.tsx:150:        basePath={"/vendor/orders"}
+app/vendor/page.tsx:1:import VendorDashboardPage from "@/components/vendor/vendorDashboardPage";
+app/vendor/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/page.tsx:3:import VendorHeader from "@/components/vendor/vendorHeader";
+app/vendor/payouts/history/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/payouts/history/page.tsx:5:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/payouts/history/page.tsx:13:    redirect("/vendor");
+app/vendor/payouts/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/payouts/page.tsx:5:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/payouts/page.tsx:6:import VendorPayoutDashboard from "@/components/vendor/payouts/vendor-payout-dashboard";
+app/vendor/payouts/page.tsx:14:    redirect("/vendor");
+app/vendor/products/[id]/page.tsx:33:  return <ProductDetails product={safeProduct} basePath={"/vendor/products"} />;
+app/vendor/products/new/page.tsx:4:  return <ProductForm basePath="/vendor/products" />;
+app/vendor/products/page.tsx:1:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/products/page.tsx:6:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/products/page.tsx:133:              <ProductSearch basePath="/vendor/products" />
+app/vendor/products/page.tsx:138:              <ProductFilters basePath="/vendor/products" />
+app/vendor/products/page.tsx:152:              <Link href="/vendor/products/new">
+app/vendor/products/page.tsx:164:              <ProductSearch basePath="/vendor/products" />
+app/vendor/products/page.tsx:167:            <ProductFilters basePath="/vendor/products" />
+app/vendor/products/page.tsx:175:              <Link href="/vendor/products/new">
+app/vendor/products/page.tsx:195:        basePath="/vendor/products"
+app/vendor/reviews/[reviewId]/page.tsx:3:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/reviews/[reviewId]/page.tsx:4:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/reviews/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/reviews/page.tsx:77:      <ReviewTable reviews={reviewRows} basePath="/vendor/reviews" />
+app/vendor/settings/appearance/appearance-form.tsx:57:      const res = await fetch("/api/vendor/settings/appearance", {
+app/vendor/settings/appearance/page.tsx:5:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/settings/notifications/notification-form.tsx:55:      const res = await fetch("/api/vendor/settings/notifications", {
+app/vendor/settings/notifications/page.tsx:7:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/settings/page.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+app/vendor/settings/page.tsx:4:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+app/vendor/settings/page.tsx:5:import VendorSettingsForm from "@/components/vendor/settings/vendor-settings-form";
+app/vendor/settings/page.tsx:6:import SettingsPage from "@/components/vendor/settings/settings-tab";
+app/vendor/stores/empty-state.tsx:23:          href="/vendor/stores"
+app/vendor/stores/page.tsx:4:import VendorStats from "@/app/vendor/stores/vendor-stats";
+app/vendor/stores/page.tsx:5:import VendorSearch from "@/app/vendor/stores/vendor-search";
+app/vendor/stores/page.tsx:6:import VendorSort from "@/app/vendor/stores/vendor-sort";
+app/vendor/stores/page.tsx:7:import VendorGrid from "@/app/vendor/stores/vendor-grid";
+app/vendor/stores/page.tsx:8:import EmptyState from "@/app/vendor/stores/empty-state";
+app/vendor/stores/page.tsx:179:                href={`/vendor/stores?${url.toString()}`}
+app/vendor/stores/vendor-grid.tsx:1:import VendorCard from "./vendor-card";
+components/admin/adminSidebar.tsx:160:            href="/admin/vendors/application"
+components/admin/adminSidebar.tsx:170:            href="/admin/vendors/manageVendors"
+components/admin/adminSidebar.tsx:180:            href="/admin/payouts"
+components/admin/payouts/admin-payout-table.tsx:69:      await fetch(`/api/admin/payouts/${selectedPayoutId}/approve`, {
+components/admin/payouts/admin-payout-table.tsx:95:      await fetch(`/api/admin/payouts/${selectedPayoutId}/paid`, {
+components/admin/payouts/admin-payout-table.tsx:123:        `/api/admin/payouts/${selectedPayoutId}/reject`,
+components/admin/vendors/vendorApplicationReview.tsx:40:        `/api/admin/vendors/application/${application.id}/approve`,
+components/admin/vendors/vendorApplicationReview.tsx:66:        `/api/admin/vendors/application/${application.id}/reject`,
+components/admin/vendors/vendorApplicationReview.tsx:97:            href="/admin/vendors"
+components/admin/vendors/vendorApprovalPage.tsx:59:      const res = await fetch("/api/admin/vendors/application/metrics");
+components/admin/vendors/vendorApprovalPage.tsx:72:      const res = await fetch("/api/admin/vendors/application");
+components/admin/vendors/vendorApprovalPage.tsx:174:        "/api/admin/vendors/application/bulk-approve",
+components/admin/vendors/vendorApprovalPage.tsx:213:        "/api/admin/vendors/application/bulk-reject",
+components/admin/vendors/vendorApprovalPage.tsx:382:                  onClick={() => router.push(`/admin/vendors/${r.id}`)}
+components/admin/vendors/vendorDetailPage.tsx:9:import { StatCard } from "./vendorStatsCard";
+components/admin/vendors/vendorDetailPage.tsx:19:import { Vendor, VendorApplication } from "@/types/vendor";
+components/admin/vendors/vendorDetailPage.tsx:50:      const response = await fetch(`/api/admin/vendors/manage/${vendorId}`);
+components/admin/vendors/vendorDetailPage.tsx:78:        `/api/admin/vendors/manage/${vendorId}/${endpoint}`,
+components/admin/vendors/vendorDetailPage.tsx:113:        `/api/admin/vendors/manage/${vendorId}/notes`,
+components/admin/vendors/vendorDetailPage.tsx:157:          href="/admin/vendors/manageVendors"
+components/admin/vendors/vendorDetailPage.tsx:213:            href={`/admin/vendors/manage/${vendor.id}/products`}
+components/admin/vendors/vendorDetailPage.tsx:230:            href={`/admin/vendors/manage/${vendor.id}/orders`}
+components/admin/vendors/vendorManagementPage.tsx:8:import { Vendor } from "@/types/vendor";
+components/admin/vendors/vendorManagementPage.tsx:33:      const response = await fetch("/api/admin/vendors/manage");
+components/admin/vendors/vendorManagementPage.tsx:114:      const response = await fetch("/api/admin/vendors/manage/bulk-suspend", {
+components/admin/vendors/vendorManagementPage.tsx:147:      const response = await fetch("/api/admin/vendors/manage/bulk-activate", {
+components/admin/vendors/vendorManagementPage.tsx:312:                    router.push(`/admin/vendors/manage/${vendor.id}`)
+components/admin/vendors/vendorOrdersPage.tsx:26:    const res = await fetch(`/api/admin/vendors/manage/${vendorId}/orders`);
+components/admin/vendors/vendorOrdersPage.tsx:51:        href={`/admin/vendors/manage/${vendorId}`}
+components/admin/vendors/vendorProductsPage.tsx:23:    const res = await fetch(`/api/admin/vendors/manage/${vendorId}/products`);
+components/admin/vendors/vendorProductsPage.tsx:38:        href={`/admin/vendors/manage/${vendorId}`}
+components/customers/customer-table.tsx:53:                    router.push(`/vendor/customers/${customer.id}`)
+components/customers/customerDetail.tsx:1:import VendorHeaderUI from "@/components/vendor/vendorHeader";
+components/customers/customerDetail.tsx:2:import { getCurrentVendor } from "@/lib/vendor/getCurrentVendor";
+components/header-userMenu.tsx:95:                href="/vendor"
+components/header-userMenu.tsx:104:                href="/account/vendor-application"
+components/multi-home/top-vendors.tsx:5:import { getTopVendors } from "@/app/lib/vendor/getTopVendors";
+components/reviews/review-detail.tsx:196:        router.push("/vendor/reviews");
+components/store/vendor-store-content.tsx:5:import VendorTabs from "./vendor-tabs";
+components/store/vendor-store-content.tsx:7:import VendorProductsSection from "./vendor-products-section";
+components/store/vendor-store-content.tsx:8:import VendorAboutSection from "./vendor-about-section";
+components/store/vendor-store-content.tsx:9:import VendorReviewsSection from "./vendor-reviews-section";
+components/store/vendor-store-content.tsx:10:import VendorPoliciesSection from "./vendor-policies-section";
+components/store/vendor-store-content.tsx:11:import VendorContactSection from "./vendor-contact-section";
+components/storefront/vendor-hero.tsx:18:import VendorStats from "./vendor-stats";
+components/storefront/vendor-hero.tsx:19:import VendorSocialLinks from "./vendor-social-links";
+components/vendor/application-status.tsx:38:        <Link href="/vendor" className="mt-6 inline-flex">
+components/vendor/application-status.tsx:66:        <Link href="/account/become-vendor" className="mt-6 inline-flex">
+components/vendor/notification-bell/notification-bell.tsx:32:      const res = await fetch("/api/vendor/notifications", {
+components/vendor/notification-bell/notification-dropdown.tsx:69:      await fetch(`/api/vendor/notifications/${notification.id}/read`, {
+components/vendor/notification-bell/notification-dropdown.tsx:87:          href="/vendor/notifications"
+components/vendor/notification-bell/notification-dropdown.tsx:120:              href={notification.link ?? "/vendor/notifications"}
+components/vendor/notification-bell/notification-dropdown.tsx:159:          href="/vendor/notifications"
+components/vendor/payouts/request-withdrawal-modal.tsx:57:      const response = await fetch("/api/vendor/payouts/request", {
+components/vendor/payouts/vendor-payout-dashboard.tsx:185:            href="/vendor/payouts/history"
+components/vendor/settings/legal-settings.tsx:7:  return <LegalEditor endpoint="/api/vendor/legal" />;
+components/vendor/settings/payout-section.tsx:72:      const res = await fetch("/api/vendor/settings/verify-account", {
+components/vendor/settings/payout-section.tsx:110:      const res = await fetch("/api/vendor/settings/bank", {
+components/vendor/settings/policy-form.tsx:6:  return <PolicyEditor endpoint="/api/vendor/settings/policies" />;
+components/vendor/settings/settings-tab.tsx:5:import VendorSettingsForm from "./vendor-settings-form";
+components/vendor/settings/social-section.tsx:50:      const res = await fetch("/api/vendor/settings/social", {
+components/vendor/settings/vendor-settings-form.tsx:85:      const res = await fetch("/api/vendor/settings", {
+components/vendor/vendorDashboardPage.tsx:6:import { MetricCard } from "@/utils/vendorDashboardCard";
+components/vendor/vendorDashboardPage.tsx:50:      const response = await fetch("/api/vendor/dashboard");
+components/vendor/vendorDashboardPage.tsx:177:              href="/vendor/inventory/low-stock"
+components/vendor/vendorDashboardPage.tsx:227:            href="/vendor/products/new"
+components/vendor/vendorDashboardPage.tsx:235:            href="/vendor/orders"
+components/vendor/vendorDashboardPage.tsx:243:            href="/vendor/settings"
+components/vendor/vendorDashboardPage.tsx:251:            href="/vendor/products"
+components/vendor/vendorHeader.tsx:5:import { VendorHeaderProps } from "@/types/vendor";
+components/vendor/vendorHeader.tsx:6:import { useVendorSidebar } from "@/store/vendor-sidebar-context";
+components/vendor/vendorHeader.tsx:7:import NotificationBell from "@/components/vendor/notification-bell/notification-bell";
+components/vendor/vendorSidebar.tsx:21:import { useVendorSidebar } from "@/store/vendor-sidebar-context";
+components/vendor/vendorSidebar.tsx:26:    href: "/vendor",
+components/vendor/vendorSidebar.tsx:31:    href: "/vendor/analytics",
+components/vendor/vendorSidebar.tsx:36:    href: "/vendor/products",
+components/vendor/vendorSidebar.tsx:41:    href: "/vendor/orders",
+components/vendor/vendorSidebar.tsx:46:    href: "/vendor/settings/notifications",
+components/vendor/vendorSidebar.tsx:51:    href: "/vendor/customers",
+components/vendor/vendorSidebar.tsx:56:    href: "/vendor/reviews",
+components/vendor/vendorSidebar.tsx:61:    href: "/vendor/coupons",
+components/vendor/vendorSidebar.tsx:66:    href: "/vendor/payouts",
+components/vendor/vendorSidebar.tsx:71:    href: "/vendor/settings/appearance",
+components/vendor/vendorSidebar.tsx:76:    href: "/vendor/settings",
+components/vendor/vendorSidebar.tsx:164:              link.href === "/vendor"
+components/vendor/vendorSidebar.tsx:165:                ? pathname === "/vendor"
+components/vendor/vendorSidebar.tsx:166:                : link.href === "/vendor/settings"
+components/vendor/vendorSidebar.tsx:167:                  ? pathname === "/vendor/settings"
+lib/notifications/inventory-notification.ts:48:      link: `/vendor/products/${product.id}`,
+lib/notifications/inventory-notification.ts:68:      link: `/vendor/products/${product.id}`,

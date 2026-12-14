@@ -83,7 +83,6 @@ export async function GET() {
       country: tenant.country,
       currency: tenant.currency,
       logo: tenant.logo,
-      storeMode: tenant.storeMode,
       primaryColor: tenant.primaryColor,
       timezone: tenant.timezone,
 

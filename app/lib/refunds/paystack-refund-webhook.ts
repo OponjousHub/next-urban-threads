@@ -1,6 +1,5 @@
 import { prisma } from "@/utils/prisma";
 import InventoryService from "@/lib/inventory/inventory.service";
-import NotificationService from "@/lib/notifications/notification.service";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 import { createRefundTrackingEvent } from "./refund-tracking.service";
 
@@ -472,26 +471,6 @@ export async function handlePaystackRefundWebhook(event: PaystackRefundEvent) {
         shippingAmount: shippingRefunded,
       },
     });
-
-    /*
-     * Vendor notification.
-     */
-    if (refund.vendorId) {
-      await NotificationService.notify({
-        vendorId: refund.vendorId,
-        setting: "refundCompleted",
-        type: "REFUND",
-        title: "Refund Completed",
-        message: `Refund completed for Order #${refund.orderId.slice(-8)}.`,
-        link: `/vendor/refunds/${refund.id}`,
-        metadata: {
-          refundId: refund.id,
-          orderId: refund.orderId,
-          amount: processedAmount,
-          currency: orderCurrency,
-        },
-      });
-    }
 
     /*
      * Admin notification.

@@ -1,19 +1,14 @@
 import ProductRepository from "./product.repository";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { prisma } from "@/utils/prisma";
-import { StoreMode } from "@prisma/client";
 
 export default class ProductService {
   /* =========================================================
      CREATE
      ========================================================= */
 
-  static async createProduct(
-    data: any,
-    tenantId: string,
-    storeMode: StoreMode,
-  ) {
-    return ProductRepository.create(data, tenantId, storeMode);
+  static async createProduct(data: any, tenantId: string) {
+    return ProductRepository.create(data, tenantId);
   }
 
   /* =========================================================
@@ -26,14 +21,6 @@ export default class ProductService {
 
       include: {
         category: true,
-
-        vendor: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-          },
-        },
 
         /*
          * Include variants so the storefront/admin can
@@ -65,7 +52,7 @@ export default class ProductService {
       throw new Error("Default tenant not found");
     }
 
-    return ProductRepository.findById(id, tenant.id, tenant.storeMode);
+    return ProductRepository.findById(id, tenant.id);
   }
 
   /* =========================================================

@@ -35,17 +35,9 @@ type CustomerContext = {
 
 type Props = {
   review: any;
-  vendorId?: string;
   moderationHistory: ModerationHistory[];
   customerContext: CustomerContext;
   isAdmin: boolean;
-  vendor?: {
-    id: string;
-    name: string;
-    email: string | null;
-    status: string;
-    logo: string | null;
-  } | null;
   role: string | null;
 };
 
@@ -54,7 +46,6 @@ export default function ReviewDetail({
   moderationHistory,
   customerContext,
   isAdmin,
-  vendor,
   role,
 }: Props) {
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -71,25 +62,12 @@ export default function ReviewDetail({
   const { tenant } = useTenant();
   const router = useRouter();
 
-  const isSingleVendor = tenant.storeMode === "SINGLE_VENDOR";
-  const isMultiVendor = tenant.storeMode === "MULTI_VENDOR";
-
-  /**
-   * In single-vendor mode there is no vendor context to expose.
-   * In multi-vendor mode, only admins should see vendor information.
-   */
-  const showVendorInformation = isMultiVendor && isAdmin && !!vendor;
-
-  /**
-   * Admin/owner can moderate reviews.
-   * In multi-vendor mode this remains admin-only.
-   */
-  const canModerate = isAdmin || isSingleVendor;
+  const canModerate = true;
 
   /**
    * Delete permission.
    */
-  const canDeleteReview = isSingleVendor || (isMultiVendor && isAdmin);
+  const canDeleteReview = true;
 
   const updateStatus = async (status: "APPROVED" | "REJECTED") => {
     try {
@@ -187,14 +165,7 @@ export default function ReviewDetail({
 
       appToast.success("Deleted", "Review deleted successfully");
 
-      /**
-       * Do not send a single-vendor admin to the vendor review page.
-       */
-      if (isSingleVendor) {
-        router.push("/admin/reviews");
-      } else {
-        router.push("/vendor/reviews");
-      }
+      router.push("/admin/reviews");
     } catch (error) {
       console.error(error);
 
@@ -420,55 +391,6 @@ export default function ReviewDetail({
               </div>
             </div>
           </div>
-
-          {/* VENDOR — MULTI-VENDOR ADMIN ONLY */}
-          {showVendorInformation && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">Vendor</h2>
-
-                <p className="text-sm text-gray-500">
-                  Store responsible for this review
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {vendor.logo ? (
-                  <Image
-                    src={vendor.logo}
-                    alt={vendor.name}
-                    width={52}
-                    height={52}
-                    className="h-[52px] w-[52px] rounded-full border object-cover"
-                  />
-                ) : (
-                  <div className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-500">
-                    {vendor.name.charAt(0).toUpperCase()}
-                  </div>
-                )}
-
-                <div className="min-w-0">
-                  <p className="font-medium text-gray-900">{vendor.name}</p>
-
-                  <p className="truncate text-sm text-gray-500">
-                    {vendor.email || "No email"}
-                  </p>
-
-                  <span
-                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      vendor.status === "APPROVED"
-                        ? "bg-green-100 text-green-700"
-                        : vendor.status === "SUSPENDED"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {vendor.status}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* =========================================================
@@ -614,9 +536,7 @@ export default function ReviewDetail({
         ========================================================= */}
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
-              {isSingleVendor ? "Store Reply" : "Vendor Reply"}
-            </h3>
+            <h3 className="text-lg font-semibold text-gray-900">Store Reply</h3>
 
             <p className="mt-1 text-sm text-gray-500">
               Respond publicly to this customer review.
@@ -682,7 +602,7 @@ export default function ReviewDetail({
         ========================================================= */}
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold text-gray-900">
-            {isSingleVendor ? "Store Reply" : "Vendor Reply"}
+            Store Reply
           </h2>
 
           {review.reply ? (

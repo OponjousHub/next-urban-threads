@@ -3,7 +3,6 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { useClickOutside } from "@/hooks/useClickOutside";
-import { useTenant } from "@/store/tenant-provider-context";
 import { useRouter } from "next/navigation";
 
 type User = {
@@ -23,7 +22,6 @@ export default function UserMenu({ user, onRemoveAvater, role }: Props) {
 
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { isMultiVendor } = useTenant();
 
   useClickOutside(dropdownRef, () => setOpen(false));
   if (!user) return null; // ✅ guard
@@ -90,24 +88,7 @@ export default function UserMenu({ user, onRemoveAvater, role }: Props) {
                 Admin Panel
               </Link>
             )}
-            {role === "Vendor" && (
-              <Link
-                href="/vendor"
-                className="flex items-center min-h-[46px] md:min-h-0 px-3 py-3 md:py-2 rounded-lg text-[15px] md:text-sm text-gray-700 hover:bg-gray-100 transition"
-                onClick={handleCloseUserMenu}
-              >
-                Vendor Center
-              </Link>
-            )}
-            {isMultiVendor && role === "USER" && (
-              <Link
-                href="/account/vendor-application"
-                className="flex items-center min-h-[46px] md:min-h-0 px-3 py-3 md:py-2 rounded-lg text-[15px] md:text-sm text-gray-700 hover:bg-gray-100 transition"
-                onClick={handleCloseUserMenu}
-              >
-                Become Seller
-              </Link>
-            )}
+
             {/* LOGOUT */}
             <div className="border-t border-gray-100 mt-2 pt-2">
               <button

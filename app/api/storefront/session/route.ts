@@ -14,7 +14,6 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-
     const sessionKey = body?.sessionKey;
 
     if (!sessionKey || typeof sessionKey !== "string") {
@@ -24,19 +23,11 @@ export async function POST(req: Request) {
       );
     }
 
-    /*
-     * We intentionally do NOT require a userId.
-     *
-     * Storefront visitors can be guests.
-     *
-     * The session is scoped by:
-     *   tenant + storeMode + sessionKey
-     */
+    // Sessions are scoped by tenant + sessionKey.
     const existingSession = await prisma.storefrontSession.findUnique({
       where: {
-        tenantId_storeMode_sessionKey: {
+        tenantId_sessionKey: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           sessionKey,
         },
       },
@@ -59,18 +50,11 @@ export async function POST(req: Request) {
       });
     }
 
-    /*
-     * Create a new storefront session.
-     *
-     * We don't attach a user here because the visitor may
-     * be anonymous. We can associate the user later when
-     * authentication information is available.
-     */
+    // Visitors may be anonymous, so no userId is required.
     const session = await prisma.storefrontSession.create({
       data: {
         sessionKey,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
       },
     });
 

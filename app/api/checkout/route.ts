@@ -9,7 +9,6 @@ import { getPaymentProvider } from "@/app/lib/payments/factory";
 import { getLoggedInUserId } from "@/lib/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 
-import NotificationService from "@/lib/notifications/notification.service";
 import InventoryService from "@/lib/inventory/inventory.service";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 import { getExchangeRate, convertCurrency } from "@/app/lib/currency/fx";
@@ -77,8 +76,7 @@ export async function POST(req: NextRequest) {
     // ---------------------------------------------------------
     //
     // A storefront session is optional for backward compatibility.
-    // When available, it must belong to the current tenant and
-    // current store mode.
+    // When available, it must belong to the current tenant.
     // ---------------------------------------------------------
 
     let storefrontSessionId: string | null = null;
@@ -88,9 +86,8 @@ export async function POST(req: NextRequest) {
 
       const storefrontSession = await prisma.storefrontSession.upsert({
         where: {
-          tenantId_storeMode_sessionKey: {
+          tenantId_sessionKey: {
             tenantId: tenant.id,
-            storeMode: tenant.storeMode,
             sessionKey: normalizedSessionKey,
           },
         },
@@ -101,7 +98,6 @@ export async function POST(req: NextRequest) {
 
         create: {
           tenantId: tenant.id,
-          storeMode: tenant.storeMode,
           sessionKey: normalizedSessionKey,
           lastSeenAt: new Date(),
         },
@@ -453,7 +449,6 @@ export async function POST(req: NextRequest) {
       code: string;
       type: "PERCENTAGE" | "FIXED";
       value: number;
-      vendorId: string | null;
       discountAmount: Prisma.Decimal;
     }[] = [];
 
@@ -505,21 +500,13 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const calculation = validateCouponForCart(
-          coupon,
-          workingLines,
-          tenant.storeMode,
-        );
+        const calculation = validateCouponForCart(coupon, workingLines);
 
         couponCalculations.push(calculation);
 
         discountAmount = discountAmount.plus(calculation.discountAmount);
 
-        applyCouponDiscountToLines(
-          workingLines,
-          coupon,
-          calculation.discountAmount,
-        );
+        applyCouponDiscountToLines(workingLines, calculation.discountAmount);
       }
     }
     // ---------------------------------------------------------
@@ -685,7 +672,6 @@ export async function POST(req: NextRequest) {
       data: {
         userId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
         storefrontSessionId,
 
         shippingAddressId,
@@ -704,9 +690,6 @@ export async function POST(req: NextRequest) {
         paymentProvider: providerKey,
         paymentMethod,
         paymentReference,
-
-        vendorId: products[0]?.vendorId,
-
         discountAmount,
 
         // couponId: coupon?.id ?? null,
@@ -762,24 +745,6 @@ export async function POST(req: NextRequest) {
         productId: item.productId,
         variantId: item.variantId,
         quantity: item.quantity,
-      });
-    }
-
-    // ---------------------------------------------------------
-    // 19. Vendor notification
-    // ---------------------------------------------------------
-
-    if (order.vendorId) {
-      await NotificationService.notify({
-        vendorId: order.vendorId,
-        setting: "newOrder",
-        type: "ORDER",
-        title: "New Order",
-        message: `You received a new order (${order.id.slice(-8)}).`,
-        link: `/vendor/orders/${order.id}`,
-        metadata: {
-          orderId: order.id,
-        },
       });
     }
 

@@ -194,7 +194,6 @@ export default class ProductController {
           createdByName: user?.name,
         },
         tenant.id,
-        tenant.storeMode,
       );
 
       /*
@@ -292,7 +291,6 @@ export default class ProductController {
     const filters: any = {
       tenantId: tenant.id,
       deletedAt: null,
-      storeMode: tenant.storeMode,
     };
 
     /*

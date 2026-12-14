@@ -46,7 +46,6 @@ export default async function SupportPage({
         where: {
           tenantId: tenant.id,
           status: ContactStatus.UNREAD,
-          storeMode: tenant.storeMode,
         },
       }),
 
@@ -54,19 +53,17 @@ export default async function SupportPage({
         where: {
           tenantId: tenant.id,
           priority: "HIGH",
-          storeMode: tenant.storeMode,
         },
       }),
 
       prisma.contact.count({
-        where: { tenantId: tenant.id, storeMode: tenant.storeMode },
+        where: { tenantId: tenant.id },
       }),
 
       prisma.contact.count({
         where: {
           tenantId: tenant.id,
           status: "RESOLVED",
-          storeMode: tenant.storeMode,
         },
       }),
 
@@ -84,7 +81,6 @@ export default async function SupportPage({
 
   const whereClause: any = {
     tenantId: tenant.id,
-    storeMode: tenant.storeMode,
   };
 
   if (statusParam) {

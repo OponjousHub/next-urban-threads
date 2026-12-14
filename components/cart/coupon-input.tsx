@@ -126,8 +126,6 @@ export default function CouponInput({ subtotal }: Props) {
           type: validatedCoupon.type,
 
           value: validatedCoupon.value,
-
-          vendorId: validatedCoupon.vendorId ?? null,
         },
       ]);
 

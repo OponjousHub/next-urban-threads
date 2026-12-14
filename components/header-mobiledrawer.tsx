@@ -17,7 +17,6 @@ type MobileDrawerProps = {
   setMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   categories: Category[];
   user?: User | null;
-  isMultiVendor: boolean;
 };
 
 export function MobileDrawer({
@@ -25,7 +24,6 @@ export function MobileDrawer({
   setMenuOpen,
   categories,
   user,
-  isMultiVendor,
 }: MobileDrawerProps) {
   const closeMenu = () => setMenuOpen(false);
 
@@ -102,17 +100,6 @@ export function MobileDrawer({
               Home
             </Link>
 
-            {/* MULTI VENDOR */}
-            {isMultiVendor && (
-              <Link
-                href="/stores"
-                onClick={closeMenu}
-                className="flex items-center min-h-[52px] text-[17px] text-gray-900 font-medium hover:text-[var(--color-primary)] transition"
-              >
-                Stores
-              </Link>
-            )}
-
             {/* SHOP HEADING */}
             <div className="pt-5 pb-3">
               <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">
@@ -140,17 +127,6 @@ export function MobileDrawer({
                 {cat.name}
               </Link>
             ))}
-
-            {/* BECOME SELLER */}
-            {isMultiVendor && (
-              <Link
-                href="/seller/register"
-                onClick={closeMenu}
-                className="flex items-center min-h-[52px] mt-3 text-[17px] font-semibold text-[var(--color-primary)]"
-              >
-                Become Seller
-              </Link>
-            )}
           </div>
 
           {/* FOOTER */}

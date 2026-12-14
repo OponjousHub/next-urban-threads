@@ -25,7 +25,7 @@ export default async function OrdersPage() {
   }
 
   const orders = await prisma.order.findMany({
-    where: { userId, tenantId: tenant.id, storeMode: tenant.storeMode },
+    where: { userId, tenantId: tenant.id },
     orderBy: { createdAt: "desc" },
     include: {
       items: {

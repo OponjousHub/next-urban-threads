@@ -42,10 +42,10 @@ export function CartContextProvider({ children }: { children: ReactNode }) {
 
   const { tenant } = useTenant();
 
-  const cartKey = `cart_${tenant.storeMode}`;
+  const cartKey = `cart_${tenant.id}`;
 
-  const couponKey = `appliedCoupons_${tenant.storeMode}`;
-  const discountKey = `discountAmount_${tenant.storeMode}`;
+  const couponKey = `appliedCoupons_${tenant.id}`;
+  const discountKey = `discountAmount_${tenant.id}`;
 
   // ---------------------------------------------------------
   // Load cart

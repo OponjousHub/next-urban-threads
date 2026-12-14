@@ -20,7 +20,6 @@ export async function POST() {
     const result = await prisma.adminNotification.updateMany({
       where: {
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
         isRead: false,
       },
       data: {

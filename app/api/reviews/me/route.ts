@@ -6,6 +6,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const orderId = searchParams.get("orderId");
+
     if (!orderId) {
       return NextResponse.json(
         { message: "Order ID required" },
@@ -19,13 +20,12 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    // 1️⃣ Validate order belongs to user
+    // 1. Validate that the order belongs to this customer and tenant.
     const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         userId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
       },
       include: {
         items: {
@@ -40,15 +40,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    // 2️⃣ Extract productIds
+    // 2. Extract product IDs from the order.
     const productIds = order.items.map((item) => item.productId);
 
-    // 3️⃣ Fetch user reviews for those products
+    // 3. Fetch this customer's reviews for those products.
     const reviews = await prisma.review.findMany({
       where: {
         userId,
         tenantId: tenant.id,
-        storeMode: tenant.storeMode,
         productId: {
           in: productIds,
         },
@@ -57,6 +56,8 @@ export async function GET(req: Request) {
 
     return NextResponse.json(reviews);
   } catch (error) {
+    console.error("Failed to fetch customer reviews:", error);
+
     return NextResponse.json(
       { message: "Failed to fetch reviews" },
       { status: 500 },

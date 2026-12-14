@@ -107,7 +107,6 @@ export default async function CouponDetailPage({ params }: Props) {
     active: coupon.active,
 
     tenantId: coupon.tenantId,
-    vendorId: coupon.vendorId,
 
     createdAt: coupon.createdAt.toISOString(),
     updatedAt: coupon.updatedAt.toISOString(),
@@ -121,8 +120,6 @@ export default async function CouponDetailPage({ params }: Props) {
         totalAmount: Number(order.totalAmount),
 
         discountAmount: Number(orderCoupon.discountAmount ?? 0),
-
-        commissionAmount: Number(order.commissionAmount ?? 0),
 
         shippingCost: Number(order.shippingCost ?? 0),
 
