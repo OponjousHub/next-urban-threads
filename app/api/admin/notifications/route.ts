@@ -1,41 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getLoggedInUserId } from "@/lib/auth";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function GET() {
   try {
-    /* -----------------------------------------
-       Authenticate
-    ----------------------------------------- */
-    const userId = await getLoggedInUserId();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!userId) {
-      return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        { status: 401 },
-      );
-    }
-
-    /* -----------------------------------------
-       Resolve tenant
-    ----------------------------------------- */
-    const tenant = await getDefaultTenant();
-
-    if (!tenant) {
-      return NextResponse.json(
-        {
-          error: "Tenant not found",
-        },
-        { status: 404 },
-      );
-    }
-
-    /* -----------------------------------------
-       Fetch notifications
-    ----------------------------------------- */
     const notifications = await prisma.adminNotification.findMany({
       where: {
         tenantId: tenant.id,
@@ -46,9 +16,6 @@ export async function GET() {
       take: 20,
     });
 
-    /* -----------------------------------------
-       Unread count
-    ----------------------------------------- */
     const unreadCount = await prisma.adminNotification.count({
       where: {
         tenantId: tenant.id,
@@ -56,17 +23,23 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(
-      {
-        notifications,
-        unreadCount,
-      },
-      {
-        status: 200,
-      },
-    );
+    return NextResponse.json({
+      notifications,
+      unreadCount,
+    });
   } catch (error) {
     console.error("[ADMIN_NOTIFICATIONS_GET]", error);
+
+    const message =
+      error instanceof Error ? error.message : "Internal server error";
+
+    if (message === "Unauthorized") {
+      return NextResponse.json({ error: message }, { status: 401 });
+    }
+
+    if (message === "Forbidden") {
+      return NextResponse.json({ error: message }, { status: 403 });
+    }
 
     return NextResponse.json(
       {
@@ -74,9 +47,7 @@ export async function GET() {
         notifications: [],
         unreadCount: 0,
       },
-      {
-        status: 500,
-      },
+      { status: 500 },
     );
   }
 }
