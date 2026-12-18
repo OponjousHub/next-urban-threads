@@ -747,6 +747,16 @@ model CancellationRequest {
   @@index([tenantId, status])
 }
 
+model DemoVisitor {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([expiresAt])
+}
+
 enum Priority {
   LOW
   NORMAL
