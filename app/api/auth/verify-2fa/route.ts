@@ -7,12 +7,37 @@ import CryptoJS from "crypto-js";
 import { hashCode } from "@/app/lib/recoveryCode";
 import { headers } from "next/headers";
 import { UAParser } from "ua-parser-js";
+import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   const cookieStore = await cookies();
   try {
     const body = await req.json();
     const { userId, token, tenantId, mode } = body;
+
+    if (mode !== "otp" && mode !== "recovery") {
+      return NextResponse.json(
+        { message: "Invalid verification mode" },
+        { status: 400 },
+      );
+    }
+
+    const tenant = await getDefaultTenant();
+
+    if (!tenant || tenant.id !== tenantId) {
+      return NextResponse.json({ message: "Invalid tenant" }, { status: 403 });
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo session could not be verified" },
+        { status: 401 },
+      );
+    }
 
     if (!userId || !token || !tenantId) {
       return NextResponse.json(
@@ -37,10 +62,19 @@ export async function POST(req: Request) {
     const deviceLabel = `${browser} on ${os}`;
 
     // ⭐ Fetch user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: {
         id: userId,
-        tenantId,
+        tenantId: tenant.id,
+        isDeleted: false,
+        status: "ACTIVE",
+        ...(demoMode
+          ? {
+              OR: [{ demoVisitorId: null }, { demoVisitorId }],
+            }
+          : {
+              demoVisitorId: null,
+            }),
       },
       select: {
         id: true,

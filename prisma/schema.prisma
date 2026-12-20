@@ -35,6 +35,7 @@ model User {
   deactivatedAt                DateTime?
   resetToken                   String?                     @unique
   resetTokenExpiry             DateTime?
+  demoVisitorId                String?
   addresses                    Address[]
   cartItems                    CartItem[]
   orders                       Order[]
@@ -47,6 +48,9 @@ model User {
   wishlistItem                 WishlistItem[]
   adminNotificationSettings    AdminNotificationSettings[]
   adminNotification            AdminNotification[]
+  demoVisitor                  DemoVisitor?                @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+
+  @@index([demoVisitorId])
 }
 
 model Product {
@@ -83,11 +87,13 @@ model Product {
   categoryId      String?
   isFlashDeal     Boolean          @default(false)
   videos          Json?
+  demoVisitorId   String?
   cartItems       CartItem[]
   orderItems      OrderItem[]
   category        Category?        @relation(fields: [categoryId], references: [id])
   user            User?            @relation("UserProduct", fields: [createdById], references: [id])
   tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  demoVisitor     DemoVisitor?     @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
   variants        ProductVariant[]
   refundItem      RefundItem[]
   reviews         Review[]
@@ -95,6 +101,7 @@ model Product {
   inventoryLog    InventoryLog[]
 
   @@unique([tenantId, slug])
+  @@index([demoVisitorId])
   @@index([tenantId])
 }
 
@@ -106,6 +113,7 @@ model Order {
   createdAt           DateTime      @default(now())
   status              OrderStatus   @default(PENDING)
   paymentMethod       String
+  demoVisitorId       String?
   totalAmount         Decimal
   currency            currencyEnum?
 
@@ -115,25 +123,26 @@ model Order {
   exchangeRate    Decimal?      @db.Decimal(20, 10)
 
   paymentProvider          PaymentProvider
-  paymentReference         String          @unique
+  paymentReference         String               @unique
   shippingAddressId        String
-  paymentStatus            PaymentStatus   @default(PENDING)
+  paymentStatus            PaymentStatus        @default(PENDING)
   tenantId                 String
   shippingMethodId         String?
-  refundStatus             RefundStatus    @default(NONE)
+  refundStatus             RefundStatus         @default(NONE)
   paymentTxRef             String?
   flutterwaveTransactionId String?
-  storeMode                StoreMode       @default(SINGLE_VENDOR)
+  storeMode                StoreMode            @default(SINGLE_VENDOR)
   cancellationRequest      CancellationRequest?
 
-  shippingCost     Decimal @default(0)
-  discountAmount   Decimal @default(0)
+  shippingCost   Decimal @default(0)
+  discountAmount Decimal @default(0)
 
   shippingAddress   Address            @relation(fields: [shippingAddressId], references: [id])
   tenant            Tenant             @relation(fields: [tenantId], references: [id])
   user              User               @relation(fields: [userId], references: [id])
   shippingMethod    ShippingMethod?    @relation(fields: [shippingMethodId], references: [id])
   storefrontSession StorefrontSession? @relation(fields: [storefrontSessionId], references: [id])
+  demoVisitor       DemoVisitor?       @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
 
   items        OrderItem[]
   orderCoupons OrderCoupon[]
@@ -145,6 +154,7 @@ model Order {
 
   @@index([storefrontSessionId])
   @@index([tenantId, createdAt, status])
+  @@index([demoVisitorId])
 }
 
 model OrderCoupon {
@@ -174,18 +184,18 @@ model OrderCoupon {
 }
 
 model OrderItem {
-  id           String    @id @default(cuid())
+  id           String  @id @default(cuid())
   orderId      String
   productId    String
   quantity     Int
-  price        Decimal   @db.Decimal(10, 2)
+  price        Decimal @db.Decimal(10, 2)
   tenantId     String
   image        String?
   variantColor String?
   variantId    String?
   variantSize  String?
-  order        Order     @relation(fields: [orderId], references: [id])
-  product      Product   @relation(fields: [productId], references: [id])
+  order        Order   @relation(fields: [orderId], references: [id])
+  product      Product @relation(fields: [productId], references: [id])
 }
 
 model PaymentFinalization {
@@ -233,24 +243,28 @@ model FXRate {
 }
 
 model Address {
-  id          String   @id @default(cuid())
-  userId      String
-  fullName    String?
-  phone       String?
-  street      String
-  city        String
-  state       String?
-  postalCode  String?
-  country     String
-  isDefault   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  isTemporary Boolean  @default(false)
-  isDeleted   Boolean  @default(false)
-  tenantId    String
-  tenant      Tenant   @relation(fields: [tenantId], references: [id])
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orders      Order[]
+  id            String       @id @default(cuid())
+  userId        String
+  fullName      String?
+  phone         String?
+  street        String
+  city          String
+  state         String?
+  postalCode    String?
+  country       String
+  demoVisitorId String?
+  isDefault     Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  isTemporary   Boolean      @default(false)
+  isDeleted     Boolean      @default(false)
+  tenantId      String
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+  orders        Order[]
+
+  @@index([demoVisitorId])
 }
 
 model Tenant {
@@ -328,15 +342,17 @@ model Session {
 }
 
 model StorefrontSession {
-  id         String    @id @default(cuid())
+  id         String  @id @default(cuid())
   sessionKey String
   tenantId   String
   orders     Order[]
 
+  demoVisitorId String?
   userId     String?
   startedAt  DateTime @default(now())
   lastSeenAt DateTime @default(now())
 
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
   tenant Tenant @relation(fields: [tenantId], references: [id])
   user   User?  @relation(fields: [userId], references: [id])
 
@@ -344,6 +360,7 @@ model StorefrontSession {
   @@index([tenantId, startedAt])
   @@index([tenantId, lastSeenAt])
   @@index([userId])
+  @@index([demoVisitorId])
 }
 
 model Review {
@@ -355,6 +372,7 @@ model Review {
   productId               String
   tenantId                String
   orderId                 String?
+  demoVisitorId           String?
   updatedAt               DateTime                  @updatedAt
   status                  ReviewStatus              @default(PENDING)
   repliedAt               DateTime?
@@ -364,6 +382,7 @@ model Review {
   title                   String?
   verifiedPurchase        Boolean                   @default(false)
   deletedAt               DateTime?
+  demoVisitor             DemoVisitor?              @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
   order                   Order?                    @relation(fields: [orderId], references: [id])
   product                 Product                   @relation(fields: [productId], references: [id])
   tenant                  Tenant                    @relation(fields: [tenantId], references: [id])
@@ -371,6 +390,7 @@ model Review {
   reviewModerationHistory ReviewModerationHistory[]
 
   @@unique([userId, productId])
+  @@index([demoVisitorId])
   @@index([tenantId])
 }
 
@@ -386,75 +406,96 @@ model ReviewModerationHistory {
 }
 
 model CartItem {
-  id        String  @id @default(cuid())
-  userId    String
-  productId String
-  quantity  Int
-  tenantId  String
-  product   Product @relation(fields: [productId], references: [id])
-  tenant    Tenant  @relation(fields: [tenantId], references: [id])
-  user      User    @relation(fields: [userId], references: [id])
+  id            String       @id @default(cuid())
+  userId        String
+  productId     String
+  quantity      Int
+  tenantId      String
+  demoVisitorId String?
+  product       Product      @relation(fields: [productId], references: [id])
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  user          User         @relation(fields: [userId], references: [id])
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
+  @@index([demoVisitorId])
 }
 
 model WishlistItem {
-  id        String  @id @default(cuid())
-  userId    String
-  productId String
-  tenantId  String
-  product   Product @relation(fields: [productId], references: [id])
-  tenant    Tenant  @relation(fields: [tenantId], references: [id])
-  user      User    @relation(fields: [userId], references: [id])
+  id            String       @id @default(cuid())
+  userId        String
+  productId     String
+  tenantId      String
+  demoVisitorId String?
+  product       Product      @relation(fields: [productId], references: [id])
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  user          User         @relation(fields: [userId], references: [id])
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
+  @@index([demoVisitorId])
 }
 
 model Category {
-  id         String    @id @default(cuid())
-  name       String
-  slug       String    @unique
-  image      String?
-  tenantId   String
-  isFeatured Boolean   @default(true)
-  tenant     Tenant    @relation(fields: [tenantId], references: [id])
-  products   Product[]
+  id            String       @id @default(cuid())
+  name          String
+  slug          String       @unique
+  image         String?
+  tenantId      String
+  demoVisitorId String?
+  isFeatured    Boolean      @default(true)
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+  products      Product[]
+
+  @@index([demoVisitorId])
 }
 
 model Newsletter {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  id            String       @id @default(cuid())
+  email         String       @unique
+  createdAt     DateTime     @default(now())
+  tenantId      String
+  demoVisitorId String?
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
 
   @@unique([email, tenantId])
+  @@index([demoVisitorId])
 }
 
 model Contact {
-  id        String        @id @default(cuid())
-  name      String
-  email     String
-  message   String
-  tenantId  String
-  createdAt DateTime      @default(now())
-  priority  Priority      @default(NORMAL)
-  tag       ContactTag?
-  updatedAt DateTime      @updatedAt
-  status    ContactStatus @default(UNREAD)
-  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  id            String        @id @default(cuid())
+  name          String
+  email         String
+  message       String
+  tenantId      String
+  demoVisitorId String?
+  createdAt     DateTime      @default(now())
+  priority      Priority      @default(NORMAL)
+  tag           ContactTag?
+  updatedAt     DateTime      @updatedAt
+  status        ContactStatus @default(UNREAD)
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  demoVisitor   DemoVisitor?  @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+
+  @@index([demoVisitorId])
 }
 
 model FAQ {
-  id        String   @id @default(cuid())
-  question  String
-  answer    String
-  category  String   @default("General")
-  order     Int      @default(0)
-  tenantId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  id            String       @id @default(cuid())
+  question      String
+  answer        String
+  category      String       @default("General")
+  order         Int          @default(0)
+  tenantId      String
+  demoVisitorId String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+
+  @@index([demoVisitorId])
 }
 
 model OrderStatusHistory {
@@ -500,14 +541,14 @@ model RefundRequest {
   currency         String
   createdAt        DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
-  items                RefundItem[]
-  order                Order                  @relation(fields: [orderId], references: [id])
-  user                 User                   @relation(fields: [userId], references: [id])
-  transactions         RefundTransaction[]
-  trackingEvents       RefundTrackingEvent[]
+  items            RefundItem[]
+  order            Order                 @relation(fields: [orderId], references: [id])
+  user             User                  @relation(fields: [userId], references: [id])
+  transactions     RefundTransaction[]
+  trackingEvents   RefundTrackingEvent[]
 
-  cancellationRequestId String?                @unique
-  cancellationRequest   CancellationRequest?   @relation(fields: [cancellationRequestId], references: [id])
+  cancellationRequestId String?              @unique
+  cancellationRequest   CancellationRequest? @relation(fields: [cancellationRequestId], references: [id])
 }
 
 model RefundTrackingEvent {
@@ -581,16 +622,19 @@ model Coupon {
   expiresAt     DateTime?
   active        Boolean    @default(true)
 
-  tenantId String
+  tenantId      String
+  demoVisitorId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant  @relation(fields: [tenantId], references: [id])
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  demoVisitor  DemoVisitor?  @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
   orderCoupons OrderCoupon[]
 
   @@index([tenantId])
   @@index([tenantId, active])
+  @@index([demoVisitorId])
 }
 
 model AdminNotificationSettings {
@@ -741,18 +785,31 @@ model CancellationRequest {
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
 
-  order        Order         @relation(fields: [orderId], references: [id])
+  order         Order          @relation(fields: [orderId], references: [id])
   refundRequest RefundRequest?
 
   @@index([tenantId, status])
 }
 
 model DemoVisitor {
-  id         String   @id @default(cuid())
-  tokenHash  String   @unique
-  createdAt  DateTime @default(now())
-  lastSeenAt DateTime @default(now())
-  expiresAt  DateTime
+  id            String         @id @default(cuid())
+  tokenHash     String         @unique
+  createdAt     DateTime       @default(now())
+  lastSeenAt    DateTime       @default(now())
+  expiresAt     DateTime
+  users         User[]
+  products      Product[]
+  orders        Order[]
+  addresses     Address[]
+  reviews       Review[]
+  categories    Category[]
+  coupons       Coupon[]
+  newsletters   Newsletter[]
+  contacts      Contact[]
+  faqs          FAQ[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  storefrontSessions StorefrontSession[]
 
   @@index([expiresAt])
 }
@@ -868,8 +925,6 @@ enum CouponType {
   PERCENTAGE
   FIXED
 }
-
-
 
 enum InventoryReason {
   ORDER

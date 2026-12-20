@@ -1,9 +1,16 @@
 import { prisma } from "@/utils/prisma";
 
 export const authRepository = {
-  login(email: string, tenantId: string) {
-    return prisma.user.findUnique({
-      where: { email, tenantId },
+  login(email: string, tenantId: string, demoVisitorId: string | null) {
+    return prisma.user.findFirst({
+      where: {
+        email,
+        tenantId,
+        OR: [
+          { demoVisitorId: null },
+          ...(demoVisitorId ? [{ demoVisitorId }] : []),
+        ],
+      },
     });
   },
 

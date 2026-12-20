@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   try {
@@ -23,24 +24,43 @@ export async function POST(req: Request) {
       );
     }
 
-    // Sessions are scoped by tenant + sessionKey.
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo visitor session is missing or expired" },
+        { status: 403 },
+      );
+    }
+
+    const normalizedSessionKey = sessionKey.trim();
+
+    if (!normalizedSessionKey) {
+      return NextResponse.json(
+        { message: "sessionKey is required" },
+        { status: 400 },
+      );
+    }
+
+    const scopedSessionKey =
+      demoMode && demoVisitorId
+        ? `${demoVisitorId}:${normalizedSessionKey}`
+        : normalizedSessionKey;
+
     const existingSession = await prisma.storefrontSession.findUnique({
       where: {
         tenantId_sessionKey: {
           tenantId: tenant.id,
-          sessionKey,
+          sessionKey: scopedSessionKey,
         },
       },
     });
 
     if (existingSession) {
       const updatedSession = await prisma.storefrontSession.update({
-        where: {
-          id: existingSession.id,
-        },
-        data: {
-          lastSeenAt: new Date(),
-        },
+        where: { id: existingSession.id },
+        data: { lastSeenAt: new Date() },
       });
 
       return NextResponse.json({
@@ -50,11 +70,11 @@ export async function POST(req: Request) {
       });
     }
 
-    // Visitors may be anonymous, so no userId is required.
     const session = await prisma.storefrontSession.create({
       data: {
-        sessionKey,
+        sessionKey: scopedSessionKey,
         tenantId: tenant.id,
+        ...(demoMode && demoVisitorId ? { demoVisitorId } : {}),
       },
     });
 
@@ -67,12 +87,8 @@ export async function POST(req: Request) {
     console.error("Storefront session tracking failed:", error);
 
     return NextResponse.json(
-      {
-        message: "Failed to track storefront session",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to track storefront session" },
+      { status: 500 },
     );
   }
 }

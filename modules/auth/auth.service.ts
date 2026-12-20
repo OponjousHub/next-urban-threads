@@ -4,6 +4,7 @@ import { authRepository } from "./auth.repository";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { headers } from "next/headers";
 import { UAParser } from "ua-parser-js";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export class AuthService {
   static generateToken(userId: string) {
@@ -33,8 +34,21 @@ export class AuthService {
       throw new Error("Default tenant not found");
     }
 
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      throw new Error(
+        "Demo session could not be verified. Please refresh the page.",
+      );
+    }
+
     //GET USER
-    const user = await authRepository.login(email, tenant.id);
+    const user = await authRepository.login(
+      email,
+      tenant.id,
+      demoMode ? demoVisitorId : null,
+    );
     if (!user || user.isDeleted) {
       throw new Error("Invalid email or password");
     }
@@ -46,6 +60,10 @@ export class AuthService {
     }
 
     if (user.status === "DEACTIVATED") {
+      if (demoMode && user.demoVisitorId === null) {
+        throw new Error("Invalid email or password");
+      }
+
       await authRepository.update(user.id, tenant.id);
       reactivated = true;
     }

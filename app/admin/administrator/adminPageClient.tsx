@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   FiPlus,
   FiShield,
@@ -44,9 +45,16 @@ const initialForm: AdminForm = {
   country: "NG",
 };
 
-export default function AdministratorsPageClient() {
+type AdministratorsPageClientProps = {
+  registrationRequired?: boolean;
+};
+
+export default function AdministratorsPageClient({
+  registrationRequired = false,
+}: AdministratorsPageClientProps) {
+  const router = useRouter();
   const [administrators, setAdministrators] = useState<Administrator[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!registrationRequired);
 
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -65,7 +73,7 @@ export default function AdministratorsPageClient() {
   const [deleting, setDeleting] = useState(false);
   const countries = Country.getAllCountries();
   const isOwner = currentUserRole === "OWNER";
-  // ---------------------------------------------------------
+  const canRegisterFirstOwner = registrationRequired; // ---------------------------------------------------------
   // Load administrators
   // ---------------------------------------------------------
 
@@ -111,8 +119,14 @@ export default function AdministratorsPageClient() {
   }
 
   useEffect(() => {
+    if (registrationRequired) {
+      setLoading(false);
+      setShowModal(true);
+      return;
+    }
+
     loadAdministrators();
-  }, []);
+  }, [registrationRequired]);
 
   // ---------------------------------------------------------
   // Form helpers
@@ -200,9 +214,22 @@ export default function AdministratorsPageClient() {
         return;
       }
 
+      if (registrationRequired) {
+        appToast.success(
+          "Owner account created",
+          "Your account is ready. Please log in to access the administration area.",
+        );
+
+        setShowModal(false);
+        setForm(initialForm);
+
+        router.push("/login");
+        return;
+      }
+
       appToast.success(
         "Administrator created",
-        `${data?.admin?.name || "Administrator"} was added successfully.`,
+        `${data?.administrator?.name || "Administrator"} was added successfully.`,
       );
 
       setShowModal(false);
@@ -330,7 +357,7 @@ export default function AdministratorsPageClient() {
         {/* Header */}
         {/* ----------------------------------------------------- */}
 
-        {isOwner && (
+        {(isOwner || canRegisterFirstOwner) && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-end pr-4">
             <button
               type="button"
@@ -338,7 +365,9 @@ export default function AdministratorsPageClient() {
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
             >
               <FiPlus className="h-4 w-4" />
-              Add Administrator
+              {canRegisterFirstOwner
+                ? "Create Owner Account"
+                : "Add Administrator"}
             </button>
           </div>
         )}
@@ -400,7 +429,9 @@ export default function AdministratorsPageClient() {
                   className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
                 >
                   <FiPlus className="h-4 w-4" />
-                  Add Administrator
+                  {registrationRequired
+                    ? "Create Your Owner Account"
+                    : "Add Administrator"}
                 </button>
               )}
             </div>
@@ -562,11 +593,15 @@ export default function AdministratorsPageClient() {
               <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900">
-                    Add Administrator
+                    {registrationRequired
+                      ? "Create Your Owner Account"
+                      : "Add Administrator"}
                   </h2>
 
                   <p className="mt-1 text-sm text-gray-500">
-                    Create an administrator account with access to this store.
+                    {registrationRequired
+                      ? "Create your personal administrator account to manage this demo store."
+                      : "Create an administrator account with access to this store."}{" "}
                   </p>
                 </div>
 
@@ -734,8 +769,10 @@ export default function AdministratorsPageClient() {
                     className="rounded-xl bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-gray-400"
                   >
                     {submitting
-                      ? "Creating Administrator..."
-                      : "Create Administrator"}
+                      ? "Creating Account..."
+                      : registrationRequired
+                        ? "Create Owner Account"
+                        : "Create Administrator"}
                   </button>
                 </div>
               </form>

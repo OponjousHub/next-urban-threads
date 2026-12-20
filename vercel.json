@@ -1,1 +1,12 @@
-{}
+{
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-demo-visitors",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/expire-pending-orders",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}

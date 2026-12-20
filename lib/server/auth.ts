@@ -6,19 +6,51 @@ import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { prisma } from "@/utils/prisma";
 import { touchSession } from "@/lib/sessions";
 import { redirect } from "next/navigation";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function getLoggedInUserId(): Promise<string | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
+
   if (!token) return null;
 
   try {
-    const payload: any = jwt.verify(token, process.env.JWT_SECRET!) as {
-      userId: string;
-    };
+    const payload: any = jwt.verify(token, process.env.JWT_SECRET!);
+
+    if (!payload.userId) return null;
+
+    if (process.env.DEMO_MODE === "true") {
+      const demoVisitorId = await getDemoVisitorId();
+
+      if (!demoVisitorId) return null;
+
+      const user = await prisma.user.findFirst({
+        where: {
+          id: payload.userId,
+          tenantId: payload.tenantId,
+          isDeleted: false,
+          OR: [{ demoVisitorId: null }, { demoVisitorId }],
+        },
+        select: { id: true },
+      });
+
+      if (!user) return null;
+    } else {
+      const user = await prisma.user.findFirst({
+        where: {
+          id: payload.userId,
+          tenantId: payload.tenantId,
+          isDeleted: false,
+          demoVisitorId: null,
+        },
+        select: { id: true },
+      });
+
+      if (!user) return null;
+    }
 
     if (payload.sessionId) {
-      await touchSession(payload.sessionId); // ✅ Touch once per request
+      await touchSession(payload.sessionId);
     }
 
     return payload.userId;

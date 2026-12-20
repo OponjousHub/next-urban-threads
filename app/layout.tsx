@@ -4,7 +4,7 @@ import Footer from "@/components/footer";
 import { CartContextProvider } from "@/store/cart-context";
 import { ProductContextProvider } from "@/store/products-context";
 import { TenantProvider } from "@/store/tenant-provider-context";
-
+import DemoVisitorInitializer from "@/components/demo/demo-visitor-initializer";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import StorefrontSessionTracker from "@/components/analytics/storefront-session-tracker";
 import { getTenant } from "../lib/tenant/getTenant";
@@ -66,6 +66,7 @@ export default async function RootLayout({
         <TenantProvider tenant={tenant}>
           <ProductContextProvider>
             <CartContextProvider>
+              <DemoVisitorInitializer />
               <StorefrontSessionTracker />
 
               {/*

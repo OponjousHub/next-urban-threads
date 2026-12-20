@@ -2,7 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { Prisma, currencyEnum } from "@prisma/client";
 import crypto from "crypto";
-
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { detectCountryFromHeaders } from "@/app/lib/payments/geo";
 import { resolvePaymentConfig } from "@/app/lib/payments/payment";
 import { getPaymentProvider } from "@/app/lib/payments/factory";
@@ -84,11 +84,26 @@ export async function POST(req: NextRequest) {
     if (typeof sessionKey === "string" && sessionKey.trim()) {
       const normalizedSessionKey = sessionKey.trim();
 
+      const demoMode = process.env.DEMO_MODE === "true";
+      const demoVisitorId = await getDemoVisitorId();
+
+      if (demoMode && !demoVisitorId) {
+        return NextResponse.json(
+          { message: "Demo visitor session is missing or expired" },
+          { status: 403 },
+        );
+      }
+
+      const scopedSessionKey =
+        demoMode && demoVisitorId
+          ? `${demoVisitorId}:${normalizedSessionKey}`
+          : normalizedSessionKey;
+
       const storefrontSession = await prisma.storefrontSession.upsert({
         where: {
           tenantId_sessionKey: {
             tenantId: tenant.id,
-            sessionKey: normalizedSessionKey,
+            sessionKey: scopedSessionKey,
           },
         },
 
@@ -98,8 +113,9 @@ export async function POST(req: NextRequest) {
 
         create: {
           tenantId: tenant.id,
-          sessionKey: normalizedSessionKey,
+          sessionKey: scopedSessionKey,
           lastSeenAt: new Date(),
+          ...(demoMode && demoVisitorId ? { demoVisitorId } : {}),
         },
 
         select: {
