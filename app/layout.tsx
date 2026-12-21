@@ -8,6 +8,7 @@ import DemoVisitorInitializer from "@/components/demo/demo-visitor-initializer";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import StorefrontSessionTracker from "@/components/analytics/storefront-session-tracker";
 import { getTenant } from "../lib/tenant/getTenant";
+import DemoBanner from "@/components/demo/demo-banner";
 
 import { Toaster } from "sonner";
 
@@ -73,6 +74,8 @@ export default async function RootLayout({
                 Storefront pages have their own Header and Footer.
                 Admin pages should use the admin layout instead.
               */}
+              <DemoBanner />
+
               <div className="flex min-h-screen flex-col">
                 <Header />
                 <main className="flex-1 pb-12">{children}</main>
