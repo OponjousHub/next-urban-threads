@@ -19,6 +19,7 @@ export const UserRepository = {
         city: data.city,
         country: data.country,
         password: data.password,
+        demoVisitorId: data.demoVisitorId ?? null,
 
         tenant: {
           connect: { id: tenantId },

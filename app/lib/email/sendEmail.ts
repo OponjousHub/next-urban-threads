@@ -30,6 +30,16 @@ export async function sendEmail({
   idempotencyKey,
   category = "default",
 }: SendEmailOptions) {
+  if (process.env.DEMO_MODE === "true") {
+    console.info("[DEMO MODE] Email suppressed:", {
+      to,
+      subject,
+      category,
+    });
+
+    return null;
+  }
+
   const categoryFrom = process.env[CATEGORY_ENV_VARS[category]]?.trim();
 
   const from =

@@ -17,6 +17,7 @@ type MobileDrawerProps = {
   setMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   categories: Category[];
   user?: User | null;
+  showDemoAdminLink: boolean;
 };
 
 export function MobileDrawer({
@@ -24,6 +25,7 @@ export function MobileDrawer({
   setMenuOpen,
   categories,
   user,
+  showDemoAdminLink,
 }: MobileDrawerProps) {
   const closeMenu = () => setMenuOpen(false);
 
@@ -99,6 +101,16 @@ export function MobileDrawer({
             >
               Home
             </Link>
+
+            {showDemoAdminLink && (
+              <Link
+                href="/admin/administrator"
+                onClick={closeMenu}
+                className="flex items-center min-h-[52px] text-[17px] text-gray-900 font-medium hover:text-[var(--color-primary)] transition"
+              >
+                Admin
+              </Link>
+            )}
 
             {/* SHOP HEADING */}
             <div className="pt-5 pb-3">

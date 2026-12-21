@@ -219,7 +219,12 @@ export default function AdministratorsPageClient({
           "Owner account created",
           "Your account is ready. Please log in to access the administration area.",
         );
+        if (registrationRequired) {
+          appToast.success("Owner account created successfully.");
 
+          window.location.assign("/admin");
+          return;
+        }
         setShowModal(false);
         setForm(initialForm);
 

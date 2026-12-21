@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { RegisterSchema } from "@/modules/users/user.schema";
 import UserController from "@/modules/users/user.controller";
 import { AuthService } from "@/modules/auth/auth.service";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   try {
@@ -9,7 +10,6 @@ export async function POST(req: Request) {
 
     // 1️⃣ Validate request body
     const parsed = RegisterSchema.safeParse(body);
-    console.log("USER DATA", parsed);
     if (!parsed.success) {
       const zodError = parsed.error;
       const formatted = zodError.flatten();
@@ -21,10 +21,12 @@ export async function POST(req: Request) {
     }
 
     const data = parsed.data;
-    console.log("USER ROUTE HIT______________ssss");
 
-    // Pass validated data to controller
-    const result = await UserController.register(data);
+    // Resolve demo visitor identity from the server-side cookie.
+    const demoVisitorId = await getDemoVisitorId();
+
+    // Pass validated data and verified visitor identity to controller.
+    const result = await UserController.register(data, demoVisitorId);
 
     // 5 Generate token
     const token = AuthService.generateToken(result.id);

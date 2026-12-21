@@ -1,6 +1,7 @@
 import { prisma } from "@/utils/prisma";
 import { AdminNotificationType } from "@prisma/client";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 type NotifyOptions = {
   type: AdminNotificationType;
@@ -20,6 +21,14 @@ export class AdminNotificationService {
     metadata,
     dedupeKey,
   }: NotifyOptions) {
+    const isDemoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = isDemoMode ? await getDemoVisitorId() : null;
+
+    // Never send demo activity notifications to baseline administrators
+    // or another visitor's administrators.
+    if (isDemoMode && !demoVisitorId) {
+      return;
+    }
     const tenant = await getDefaultTenant();
 
     if (!tenant) {
@@ -30,13 +39,10 @@ export class AdminNotificationService {
     const admins = await prisma.user.findMany({
       where: {
         tenantId: tenant.id,
-        role: {
-          in: ["ADMIN", "OWNER"],
-        },
+        role: { in: ["ADMIN", "OWNER"] },
+        ...(isDemoMode ? { demoVisitorId } : {}),
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
     if (admins.length === 0) return;

@@ -13,7 +13,7 @@ import { useRouter, usePathname } from "next/navigation";
 type User = {
   id: string;
   name: string;
-  role: "ADMIN" | "USER";
+  role: "ADMIN" | "USER" | "OWNER";
 };
 
 type Category = {
@@ -36,10 +36,12 @@ const HeaderClient = ({
   role,
   tenantName,
   categories,
+  showDemoAdminLink,
 }: {
   role: string | null;
   tenantName: string;
   categories: Category[];
+  showDemoAdminLink: boolean;
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { cartItems } = useCart();
@@ -253,6 +255,15 @@ const HeaderClient = ({
             >
               Contact
             </Link>
+
+            {showDemoAdminLink && (
+              <Link
+                href="/admin/administrator"
+                className="hover:text-[var(--color-primary)] transition"
+              >
+                Admin
+              </Link>
+            )}
           </nav>
 
           {/* SEARCH */}
@@ -393,6 +404,7 @@ const HeaderClient = ({
         setMenuOpen={setMenuOpen}
         categories={categories}
         user={user}
+        showDemoAdminLink={showDemoAdminLink}
       />
     </>
   );

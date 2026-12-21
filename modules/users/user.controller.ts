@@ -7,8 +7,8 @@ class UserController {
     return UserService.createAdmin(data);
   }
 
-  static async register(data: RegisterInput) {
-    const user = await UserService.register(data);
+  static async register(data: RegisterInput, demoVisitorId: string | null) {
+    const user = await UserService.register(data, demoVisitorId);
     return user;
   }
 

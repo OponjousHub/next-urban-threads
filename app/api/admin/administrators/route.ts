@@ -9,6 +9,7 @@ import {
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { CreateAdministratorSchema } from "@/modules/admin/admin.schema";
+import AuthController from "@/modules/auth/auth.controller";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
 
@@ -270,12 +271,36 @@ export async function POST(req: Request) {
           { isolationLevel: "Serializable" },
         );
 
+        if (administrator.role === "OWNER") {
+          // Authenticate the newly created OWNER through the normal login service.
+          const loginResult = await AuthController.login({
+            email: normalizedEmail,
+            password,
+          });
+
+          const response = NextResponse.json(
+            {
+              message: "Your demo owner account has been created.",
+              administrator,
+              authenticated: true,
+            },
+            { status: 201 },
+          );
+
+          response.cookies.set("token", loginResult.token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 60 * 60 * 24 * 7,
+          });
+
+          return response;
+        }
+
         return NextResponse.json(
           {
-            message:
-              administrator.role === "OWNER"
-                ? "Your demo owner account has been created. Please log in."
-                : "Administrator created successfully.",
+            message: "Administrator created successfully.",
             administrator,
           },
           { status: 201 },

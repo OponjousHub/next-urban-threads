@@ -41,7 +41,7 @@ export class UserService {
     return admin;
   }
 
-  static async register(data: RegisterInput) {
+  static async register(data: RegisterInput, demoVisitorId: string | null) {
     const tenant = await getDefaultTenant();
 
     if (!tenant) {
@@ -78,6 +78,7 @@ export class UserService {
         state,
         city,
         country,
+        demoVisitorId,
       },
       tenant.id,
     );
