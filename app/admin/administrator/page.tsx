@@ -12,33 +12,39 @@ export default async function AdministratorsPage() {
     const demoVisitorId = await getDemoVisitorId();
 
     if (!demoVisitorId) {
-      redirect("/login");
+      redirect("/");
     }
 
+    // First check whether this visitor already has an OWNER.
+    const visitorOwner = await prisma.user.findFirst({
+      where: {
+        demoVisitorId,
+        role: "OWNER",
+        isDeleted: false,
+      },
+      select: { id: true },
+    });
+
+    // No OWNER exists: allow first-owner registration,
+    // even when the visitor is logged in as a customer.
+    if (!visitorOwner) {
+      return <AdministratorsPageClient registrationRequired={true} />;
+    }
+
+    // An OWNER already exists. Require an authenticated admin.
     const auth = await getAuthPayload();
 
     if (!auth?.userId) {
-      const visitorOwner = await prisma.user.findFirst({
-        where: {
-          demoVisitorId,
-          role: "OWNER",
-          isDeleted: false,
-        },
-        select: { id: true },
-      });
-
-      if (visitorOwner) {
-        return <AdministratorsPageClient registrationRequired={false} />;
-      }
-
-      return <AdministratorsPageClient registrationRequired={true} />;
+      redirect("/login");
     }
 
     const admin = await prisma.user.findFirst({
       where: {
         id: auth.userId,
+        tenantId: auth.tenant?.id,
         demoVisitorId,
         isDeleted: false,
+        status: "ACTIVE",
         role: { in: ["ADMIN", "OWNER"] },
       },
       select: {
@@ -51,7 +57,7 @@ export default async function AdministratorsPage() {
       },
     });
 
-    if (!admin) redirect("/login");
+    if (!admin) redirect("/");
 
     return (
       <div>
@@ -65,6 +71,7 @@ export default async function AdministratorsPage() {
     );
   }
 
+  // Normal production behaviour remains unchanged.
   const auth = await getAuthPayload();
 
   if (!auth?.userId) redirect("/login");

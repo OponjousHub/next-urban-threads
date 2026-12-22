@@ -205,13 +205,27 @@ export async function POST(req: Request) {
             let role: "OWNER" | "ADMIN";
 
             if (!existingOwner) {
-              // The first account belonging to this visitor becomes OWNER.
+              // The first administrator account belonging to this visitor becomes OWNER.
               role = "OWNER";
 
-              // Do not allow an already authenticated unrelated account
-              // to bootstrap ownership for this visitor.
+              // If already logged in, verify that the customer belongs
+              // to this same demo visitor before allowing registration.
               if (userId) {
-                throw new Error("REGISTRATION_ALREADY_AUTHENTICATED");
+                const currentUser = await tx.user.findFirst({
+                  where: {
+                    id: userId,
+                    tenantId: tenant.id,
+                    demoVisitorId,
+                    role: "USER",
+                    status: "ACTIVE",
+                    isDeleted: false,
+                  },
+                  select: { id: true },
+                });
+
+                if (!currentUser) {
+                  throw new Error("OWNER_PERMISSION_REQUIRED");
+                }
               }
             } else {
               // Further accounts can only be created by this visitor's OWNER.
@@ -321,10 +335,7 @@ export async function POST(req: Request) {
             );
           }
 
-          if (
-            error.message === "OWNER_PERMISSION_REQUIRED" ||
-            error.message === "REGISTRATION_ALREADY_AUTHENTICATED"
-          ) {
+          if (error.message === "OWNER_PERMISSION_REQUIRED") {
             return NextResponse.json(
               { message: "You are not permitted to create this account." },
               { status: 403 },
