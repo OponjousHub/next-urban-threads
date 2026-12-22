@@ -5,6 +5,7 @@ import AdministratorsPageClient from "./adminPageClient";
 import { prisma } from "@/utils/prisma";
 import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { AdminSidebarProvider } from "@/store/admin-sidebar-context";
+import AdminLayout from "@/components/admin/adminLayout";
 
 export default async function AdministratorsPage() {
   const isDemoMode = process.env.DEMO_MODE === "true";
@@ -62,14 +63,16 @@ export default async function AdministratorsPage() {
 
     return (
       <AdminSidebarProvider>
-        <div>
-          <AdminHeaderUI
-            title="Administrators"
-            subtitle="Manage the administrators who have access to your store."
-            admin={admin}
-          />
-          <AdministratorsPageClient registrationRequired={false} />
-        </div>
+        <AdminLayout>
+          <div>
+            <AdminHeaderUI
+              title="Administrators"
+              subtitle="Manage the administrators who have access to your store."
+              admin={admin}
+            />
+            <AdministratorsPageClient registrationRequired={false} />
+          </div>
+        </AdminLayout>
       </AdminSidebarProvider>
     );
   }
@@ -95,13 +98,17 @@ export default async function AdministratorsPage() {
   if (!admin) redirect("/login");
 
   return (
-    <div>
-      <AdminHeaderUI
-        title="Administrators"
-        subtitle="Manage the administrators who have access to your store."
-        admin={admin}
-      />
-      <AdministratorsPageClient registrationRequired={false} />
-    </div>
+    <AdminSidebarProvider>
+      <AdminLayout>
+        <div>
+          <AdminHeaderUI
+            title="Administrators"
+            subtitle="Manage the administrators who have access to your store."
+            admin={admin}
+          />
+          <AdministratorsPageClient registrationRequired={false} />
+        </div>
+      </AdminLayout>
+    </AdminSidebarProvider>
   );
 }

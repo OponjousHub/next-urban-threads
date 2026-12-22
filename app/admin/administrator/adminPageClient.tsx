@@ -587,13 +587,19 @@ export default function AdministratorsPageClient({
 
         {showModal && (
           <div
+            onClick={() => {
+              if (!registrationRequired) closeModal();
+            }}
             className={
               registrationRequired
                 ? "flex min-h-[70vh] items-center justify-center bg-gray-50 px-4 py-10"
                 : "fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6"
             }
           >
-            <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl"
+            >
               {/* Modal header */}
 
               <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
@@ -799,7 +805,10 @@ export default function AdministratorsPageClient({
             className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4 py-6"
             onClick={closeDeleteModal}
           >
-            <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+            >
               {/* Delete modal header */}
 
               <div className="flex items-start gap-4 px-6 pt-6">
