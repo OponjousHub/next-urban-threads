@@ -4,7 +4,7 @@ import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getLoggedInUserId } from "@/lib/auth";
 import { ContactSupportEmail } from "@/app/lib/email/template/contact-support";
 import { sendEmail } from "@/app/lib/email/sendEmail";
-import { detectSupportIntent } from "@/app/admin/support/message-priority-detector";
+import { detectSupportIntent } from "@/app/admin/(protected)/support/message-priority-detector";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 
 export async function POST(req: Request) {
