@@ -215,20 +215,8 @@ export default function AdministratorsPageClient({
       }
 
       if (registrationRequired) {
-        appToast.success(
-          "Owner account created",
-          "Your account is ready. Please log in to access the administration area.",
-        );
-        if (registrationRequired) {
-          appToast.success("Owner account created successfully.");
-
-          window.location.assign("/admin");
-          return;
-        }
-        setShowModal(false);
-        setForm(initialForm);
-
-        router.push("/login");
+        appToast.success("Owner account created successfully.");
+        window.location.assign("/admin");
         return;
       }
 
@@ -362,7 +350,7 @@ export default function AdministratorsPageClient({
         {/* Header */}
         {/* ----------------------------------------------------- */}
 
-        {(isOwner || canRegisterFirstOwner) && (
+        {(isOwner || canRegisterFirstOwner) && !registrationRequired && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-end pr-4">
             <button
               type="button"
@@ -377,222 +365,235 @@ export default function AdministratorsPageClient({
           </div>
         )}
 
-        {/* ----------------------------------------------------- */}
-        {/* Administrator count */}
-        {/* ----------------------------------------------------- */}
+        {!registrationRequired && (
+          <>
+            {/* ----------------------------------------------------- */}
+            {/* Administrator count */}
+            {/* ----------------------------------------------------- */}
+            {!registrationRequired && (
+              // existing administrators content
+              <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600">
+                    <FiShield className="h-5 w-5" />
+                  </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600">
-              <FiShield className="h-5 w-5" />
-            </div>
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                      Total Administrators
+                    </p>
 
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                Total Administrators
-              </p>
-
-              <p className="mt-1 text-xl font-semibold text-gray-900">
-                {loading ? "—" : administrators.length}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ----------------------------------------------------- */}
-        {/* Administrators table */}
-        {/* ----------------------------------------------------- */}
-
-        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-          {loading ? (
-            <div className="space-y-4 p-6">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className="h-16 animate-pulse rounded-xl bg-gray-100"
-                />
-              ))}
-            </div>
-          ) : administrators.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-                <FiShield className="h-6 w-6" />
+                    <p className="mt-1 text-xl font-semibold text-gray-900">
+                      {loading ? "—" : administrators.length}
+                    </p>
+                  </div>
+                </div>
               </div>
+            )}
+            {/* ----------------------------------------------------- */}
+            {/* Administrators table */}
+            {/* ----------------------------------------------------- */}
+            {!registrationRequired && (
+              // existing administrators content
+              <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+                {loading ? (
+                  <div className="space-y-4 p-6">
+                    {[1, 2, 3].map((item) => (
+                      <div
+                        key={item}
+                        className="h-16 animate-pulse rounded-xl bg-gray-100"
+                      />
+                    ))}
+                  </div>
+                ) : administrators.length === 0 ? (
+                  <div className="px-6 py-16 text-center">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+                      <FiShield className="h-6 w-6" />
+                    </div>
 
-              <h2 className="mt-5 text-base font-semibold text-gray-800">
-                No administrators yet
-              </h2>
+                    <h2 className="mt-5 text-base font-semibold text-gray-800">
+                      No administrators yet
+                    </h2>
 
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                Add another administrator to help manage your store.
-              </p>
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+                      Add another administrator to help manage your store.
+                    </p>
 
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={openModal}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
-                >
-                  <FiPlus className="h-4 w-4" />
-                  {registrationRequired
-                    ? "Create Your Owner Account"
-                    : "Add Administrator"}
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px]">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/70">
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Administrator
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Contact
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Role
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Status
-                    </th>
-
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Created
-                    </th>
-
-                    <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100">
-                  {administrators.map((admin) => {
-                    const isOwner = admin.role === "OWNER";
-                    return (
-                      <tr
-                        key={admin.id}
-                        className="transition hover:bg-gray-50/70"
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={openModal}
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
                       >
-                        {/* Administrator */}
+                        <FiPlus className="h-4 w-4" />
+                        {registrationRequired
+                          ? "Create Your Owner Account"
+                          : "Add Administrator"}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px]">
+                      <thead>
+                        <tr className="border-b border-gray-100 bg-gray-50/70">
+                          <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Administrator
+                          </th>
 
-                        <td className="px-6 py-5">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
-                              <FiUser className="h-4 w-4" />
-                            </div>
+                          <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Contact
+                          </th>
 
-                            <div>
-                              <p className="font-medium text-gray-900">
-                                {admin.name || "Unnamed Administrator"}
-                              </p>
+                          <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Role
+                          </th>
 
-                              <p className="mt-0.5 text-xs text-gray-400">
-                                {admin.email}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
+                          <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Status
+                          </th>
 
-                        {/* Contact */}
+                          <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Created
+                          </th>
 
-                        <td className="px-6 py-5">
-                          <div className="space-y-1.5 text-sm">
-                            <div className="flex items-center gap-2 text-gray-600">
-                              <FiMail className="h-3.5 w-3.5 text-gray-400" />
-                              <span>{admin.email}</span>
-                            </div>
+                          <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Action
+                          </th>
+                        </tr>
+                      </thead>
 
-                            {admin.phone && (
-                              <div className="flex items-center gap-2 text-gray-500">
-                                <FiPhone className="h-3.5 w-3.5 text-gray-400" />
-                                <span>{admin.phone}</span>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Role */}
-
-                        <td className="px-6 py-5">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
-                              isOwner
-                                ? "bg-amber-50 text-amber-700"
-                                : "bg-purple-50 text-purple-700"
-                            }`}
-                          >
-                            {isOwner ? "Owner" : "Administrator"}
-                          </span>
-                        </td>
-
-                        {/* Status */}
-
-                        <td className="px-6 py-5">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
-                              admin.status === "ACTIVE"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-gray-100 text-gray-600"
-                            }`}
-                          >
-                            {admin.status === "ACTIVE"
-                              ? "Active"
-                              : admin.status}
-                          </span>
-                        </td>
-
-                        {/* Created */}
-
-                        <td className="px-6 py-5">
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <FiCalendar className="h-3.5 w-3.5 text-gray-400" />
-                            {formatDate(admin.createdAt)}
-                          </div>
-                        </td>
-
-                        {/* Action */}
-                        <td className="px-6 py-5 text-right">
-                          {currentUserRole !== "OWNER" ? (
-                            <span className="text-xs text-gray-400">
-                              Protected
-                            </span>
-                          ) : !isOwner ? (
-                            <button
-                              type="button"
-                              onClick={() => openDeleteModal(admin)}
-                              className="inline-flex items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-100 hover:text-red-700"
+                      <tbody className="divide-y divide-gray-100">
+                        {administrators.map((admin) => {
+                          const isOwner = admin.role === "OWNER";
+                          return (
+                            <tr
+                              key={admin.id}
+                              className="transition hover:bg-gray-50/70"
                             >
-                              <FiTrash2 className="h-3.5 w-3.5" />
-                              Delete
-                            </button>
-                          ) : (
-                            <span className="text-xs text-gray-400">
-                              Protected
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                              {/* Administrator */}
+
+                              <td className="px-6 py-5">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                                    <FiUser className="h-4 w-4" />
+                                  </div>
+
+                                  <div>
+                                    <p className="font-medium text-gray-900">
+                                      {admin.name || "Unnamed Administrator"}
+                                    </p>
+
+                                    <p className="mt-0.5 text-xs text-gray-400">
+                                      {admin.email}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Contact */}
+
+                              <td className="px-6 py-5">
+                                <div className="space-y-1.5 text-sm">
+                                  <div className="flex items-center gap-2 text-gray-600">
+                                    <FiMail className="h-3.5 w-3.5 text-gray-400" />
+                                    <span>{admin.email}</span>
+                                  </div>
+
+                                  {admin.phone && (
+                                    <div className="flex items-center gap-2 text-gray-500">
+                                      <FiPhone className="h-3.5 w-3.5 text-gray-400" />
+                                      <span>{admin.phone}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* Role */}
+
+                              <td className="px-6 py-5">
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
+                                    isOwner
+                                      ? "bg-amber-50 text-amber-700"
+                                      : "bg-purple-50 text-purple-700"
+                                  }`}
+                                >
+                                  {isOwner ? "Owner" : "Administrator"}
+                                </span>
+                              </td>
+
+                              {/* Status */}
+
+                              <td className="px-6 py-5">
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
+                                    admin.status === "ACTIVE"
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-gray-100 text-gray-600"
+                                  }`}
+                                >
+                                  {admin.status === "ACTIVE"
+                                    ? "Active"
+                                    : admin.status}
+                                </span>
+                              </td>
+
+                              {/* Created */}
+
+                              <td className="px-6 py-5">
+                                <div className="flex items-center gap-2 text-sm text-gray-500">
+                                  <FiCalendar className="h-3.5 w-3.5 text-gray-400" />
+                                  {formatDate(admin.createdAt)}
+                                </div>
+                              </td>
+
+                              {/* Action */}
+                              <td className="px-6 py-5 text-right">
+                                {currentUserRole !== "OWNER" ? (
+                                  <span className="text-xs text-gray-400">
+                                    Protected
+                                  </span>
+                                ) : !isOwner ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openDeleteModal(admin)}
+                                    className="inline-flex items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-100 hover:text-red-700"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                    Delete
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-gray-400">
+                                    Protected
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}{" "}
+          </>
+        )}
 
         {/* ----------------------------------------------------- */}
         {/* Add Administrator Modal */}
         {/* ----------------------------------------------------- */}
 
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6">
-            <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div
+            className={
+              registrationRequired
+                ? "flex min-h-[70vh] items-center justify-center bg-gray-50 px-4 py-10"
+                : "fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6"
+            }
+          >
+            <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
               {/* Modal header */}
 
               <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
@@ -610,14 +611,16 @@ export default function AdministratorsPageClient({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  disabled={submitting}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FiX className="h-5 w-5" />
-                </button>
+                {!registrationRequired && (
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    disabled={submitting}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <FiX className="h-5 w-5" />
+                  </button>
+                )}
               </div>
 
               {/* Modal body */}
@@ -759,14 +762,16 @@ export default function AdministratorsPageClient({
                 {/* Modal footer */}
 
                 <div className="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-50/50 px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    disabled={submitting}
-                    className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
+                  {!registrationRequired && (
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      disabled={submitting}
+                      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  )}
 
                   <button
                     type="submit"
