@@ -102,20 +102,6 @@ export default function ProductDetails({
           >
             {deleting ? "Deleting..." : "Delete"}
           </button>
-
-          <button
-            className="bg-red-600 text-white px-4 py-2 rounded-md disabled:opacity-50 hover:bg-red-700"
-            onClick={() => {
-              if (!canManage) {
-                warnOwnership("delete");
-                return;
-              }
-
-              setShowDeleteModal(true);
-            }}
-          >
-            {deleting ? "Deleting..." : "Delete"}
-          </button>
         </div>
       </div>
 

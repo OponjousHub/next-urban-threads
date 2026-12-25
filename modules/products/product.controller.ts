@@ -203,7 +203,13 @@ export default class ProductController {
             : undefined,
 
           createdByName: user?.name,
-          demoVisitorId: demoMode ? demoVisitorId : null,
+          demoVisitor: demoVisitorId
+            ? {
+                connect: {
+                  id: demoVisitorId,
+                },
+              }
+            : undefined,
         },
         tenant.id,
       );

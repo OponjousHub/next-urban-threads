@@ -90,9 +90,15 @@ export async function GET(req: Request) {
     // REUSABLE REVENUE ORDER FILTER
     // ---------------------------------------------------------
 
+    const demoOrderVisibilityFilter = demoMode
+      ? {
+          OR: [{ demoVisitorId: null }, { demoVisitorId }],
+        }
+      : {};
+
     const revenueOrderFilter = {
       tenantId: tenant.id,
-      ...(demoMode ? { demoVisitorId } : {}),
+      ...demoOrderVisibilityFilter,
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -188,7 +194,15 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
+          ...(demoMode
+            ? {
+                order: {
+                  is: {
+                    OR: [{ demoVisitorId: null }, { demoVisitorId }],
+                  },
+                },
+              }
+            : {}),
           status: "REFUNDED",
           updatedAt: {
             gte: startDate,
@@ -209,7 +223,15 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
+          ...(demoMode
+            ? {
+                order: {
+                  is: {
+                    OR: [{ demoVisitorId: null }, { demoVisitorId }],
+                  },
+                },
+              }
+            : {}),
           status: "REFUNDED",
           updatedAt: {
             gte: previousStartDate,
@@ -341,7 +363,7 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
+          ...demoOrderVisibilityFilter,
           createdAt: {
             gte: startDate,
           },
@@ -371,7 +393,7 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
+          ...demoOrderVisibilityFilter,
           createdAt: {
             gte: previousStartDate,
             lt: startDate,
