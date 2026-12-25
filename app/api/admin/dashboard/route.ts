@@ -35,13 +35,15 @@ export async function GET() {
      * For the single-vendor dashboard:
    
      */
+    const demoOrderVisibilityFilter = demoMode
+      ? {
+          OR: [{ demoVisitorId: null }, { demoVisitorId }],
+        }
+      : {};
+
     const revenueOrderFilter = {
       tenantId: tenant.id,
-      ...(demoMode
-        ? {
-            OR: [{ demoVisitorId: null }, { demoVisitorId }],
-          }
-        : {}),
+      ...demoOrderVisibilityFilter,
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -249,11 +251,7 @@ export async function GET() {
         by: ["status"],
         where: {
           tenantId: tenant.id,
-          ...(demoMode
-            ? {
-                OR: [{ demoVisitorId: null }, { demoVisitorId }],
-              }
-            : {}),
+          ...demoOrderVisibilityFilter,
         },
         _count: {
           id: true,

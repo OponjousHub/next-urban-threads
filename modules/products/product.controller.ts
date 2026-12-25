@@ -183,7 +183,6 @@ export default class ProductController {
           stock: finalStock,
 
           instock: finalStock > 0,
-          demoVisitorId: demoMode ? demoVisitorId : null,
 
           featured,
 
@@ -204,6 +203,7 @@ export default class ProductController {
             : undefined,
 
           createdByName: user?.name,
+          demoVisitorId: demoMode ? demoVisitorId : null,
         },
         tenant.id,
       );

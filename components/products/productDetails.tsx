@@ -22,6 +22,15 @@ export default function ProductDetails({
   const stockStatus =
     product.stock === 0 ? "out" : product.stock <= 5 ? "low" : "ok";
 
+  const canManage = product.canManage !== false;
+
+  function warnOwnership(action: "edit" | "delete") {
+    appToast.warning(
+      "Not allowed",
+      `You can only ${action} products you created.`,
+    );
+  }
+
   async function handleDelete() {
     try {
       setDeleting(true);
@@ -32,7 +41,17 @@ export default function ProductDetails({
       const data = await res.json();
 
       if (!res.ok) {
-        appToast.error("error", `${data?.message || "Something went wrong"}`);
+        if (res.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data?.message || "You can only delete products you created.",
+          );
+        } else {
+          appToast.error(
+            "Delete failed",
+            data?.message || "Something went wrong",
+          );
+        }
         return;
       }
 
@@ -57,7 +76,14 @@ export default function ProductDetails({
 
         <div className="flex gap-3">
           <button
-            onClick={() => router.push(`${basePath}/${product.id}/edit`)}
+            onClick={() => {
+              if (!canManage) {
+                warnOwnership("edit");
+                return;
+              }
+
+              router.push(`${basePath}/${product.id}/edit`);
+            }}
             className="px-4 py-2 bg-blue-600 text-white rounded-md"
           >
             Edit
@@ -65,8 +91,28 @@ export default function ProductDetails({
 
           <button
             className="bg-red-600 text-white px-4 py-2 rounded-md disabled:opacity-50 hover:bg-red-700"
-            // onClick={handleDelete}
-            onClick={() => setShowDeleteModal(true)}
+            onClick={() => {
+              if (!canManage) {
+                warnOwnership("delete");
+                return;
+              }
+
+              setShowDeleteModal(true);
+            }}
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </button>
+
+          <button
+            className="bg-red-600 text-white px-4 py-2 rounded-md disabled:opacity-50 hover:bg-red-700"
+            onClick={() => {
+              if (!canManage) {
+                warnOwnership("delete");
+                return;
+              }
+
+              setShowDeleteModal(true);
+            }}
           >
             {deleting ? "Deleting..." : "Delete"}
           </button>

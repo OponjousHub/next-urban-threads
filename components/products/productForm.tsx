@@ -578,7 +578,15 @@ export function ProductForm({
       const data = await response.json();
 
       if (!response.ok) {
-        appToast.error("Failed", data?.message || "Unable to save product");
+        if (response.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data?.message || "You can only edit products you created.",
+          );
+        } else {
+          appToast.error("Failed", data?.message || "Unable to save product");
+        }
+
         return;
       }
 
