@@ -193,7 +193,6 @@ export function OrderRow({
             onClick={handleOpenMenu}
             className="hidden md:block p-2 rounded-full hover:bg-gray-200"
           >
-            {" "}
             <FiMoreVertical size={16} />
           </button>
           <button
@@ -216,6 +215,7 @@ export function OrderRow({
                 <button
                   key={item.label}
                   disabled={item.disabled}
+                  title={item.reason}
                   onClick={item.action}
                   className={`
       ${menuItem}

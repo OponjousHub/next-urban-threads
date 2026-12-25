@@ -8,6 +8,9 @@ export type Order = {
   status: OrderStatus;
   itemsCount: number;
   customer: { name: string; email: string } | null;
+
+  // Whether the current admin/demo visitor owns this order
+  canManage?: boolean;
 };
 
 export type Action =

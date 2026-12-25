@@ -294,7 +294,7 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
+          ...demoOrderVisibilityFilter,
           startedAt: {
             gte: startDate,
           },
@@ -308,7 +308,7 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
+          ...demoOrderVisibilityFilter,
           startedAt: {
             gte: previousStartDate,
             lt: startDate,

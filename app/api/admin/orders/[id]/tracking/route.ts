@@ -30,6 +30,32 @@ export async function POST(
       return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
     }
 
+    const order = await prisma.order.findFirst({
+      where: {
+        id: param.id,
+        tenantId: tenant.id,
+      },
+      select: {
+        id: true,
+        demoVisitorId: true,
+      },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // Demo visitors can only update orders they placed.
+    if (demoMode && order.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "This is a read-only order. You can only update orders placed during your own demo session.",
+        },
+        { status: 403 },
+      );
+    }
+
     const body = await req.json();
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -65,21 +91,6 @@ export async function POST(
     }
 
     const event = await prisma.$transaction(async (tx) => {
-      const order = await tx.order.findFirst({
-        where: {
-          id: param.id,
-          tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
-        },
-        select: {
-          id: true,
-        },
-      });
-
-      if (!order) {
-        return null;
-      }
-
       const trackingEvent = await tx.orderTrackingEvent.create({
         data: {
           orderId: order.id,
@@ -105,10 +116,6 @@ export async function POST(
 
       return trackingEvent;
     });
-
-    if (!event) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    }
 
     return NextResponse.json(event);
   } catch (error) {
