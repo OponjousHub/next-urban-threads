@@ -3,6 +3,7 @@ import ProductService from "./product.service";
 import { CreateProductSchema, UpdateProductSchema } from "./product.schema";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getLoggedInUserId } from "@/lib/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { prisma } from "@/utils/prisma";
 
 export default class ProductController {
@@ -31,6 +32,16 @@ export default class ProductController {
             message: "Default tenant not found",
           },
           { status: 404 },
+        );
+      }
+
+      const demoMode = process.env.DEMO_MODE === "true";
+      const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+      if (demoMode && !demoVisitorId) {
+        return NextResponse.json(
+          { message: "Demo visitor session required" },
+          { status: 401 },
         );
       }
 
@@ -172,6 +183,7 @@ export default class ProductController {
           stock: finalStock,
 
           instock: finalStock > 0,
+          demoVisitorId: demoMode ? demoVisitorId : null,
 
           featured,
 

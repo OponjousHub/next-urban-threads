@@ -1,7 +1,10 @@
 import { prisma } from "@/utils/prisma";
 import { OrderStatus } from "@prisma/client";
 
-export async function getRecentOrders(tenantId: string) {
+export async function getRecentOrders(
+  tenantId: string,
+  demoVisitorId?: string | null,
+) {
   return prisma.order.findMany({
     where: {
       status: {
@@ -13,7 +16,12 @@ export async function getRecentOrders(tenantId: string) {
           OrderStatus.PROCESSING,
         ],
       },
-      tenantId: tenantId,
+      tenantId,
+      ...(demoVisitorId
+        ? {
+            OR: [{ demoVisitorId: null }, { demoVisitorId }],
+          }
+        : {}),
     },
     select: {
       userId: true,

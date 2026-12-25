@@ -41,10 +41,17 @@ export default function ProductsTable({
       const data = await res.json();
 
       if (!res.ok) {
-        appToast.error(
-          "Delete failed",
-          `${data?.message || "Something went wrong"}`,
-        );
+        if (res.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            "You can only delete products you created.",
+          );
+        } else {
+          appToast.error(
+            "Delete failed",
+            data?.message || "Something went wrong",
+          );
+        }
 
         return;
       }

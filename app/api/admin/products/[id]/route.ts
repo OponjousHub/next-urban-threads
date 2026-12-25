@@ -94,14 +94,30 @@ export async function PATCH(req: Request, { params }: RouteContext) {
         id,
         tenantId: tenant.id,
         deletedAt: null,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
         stock: true,
         categoryId: true,
+        demoVisitorId: true,
       },
     });
+
+    if (!existingProduct) {
+      return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && existingProduct.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          message: "You can only edit products you created.",
+        },
+        { status: 403 },
+      );
+    }
 
     if (!existingProduct) {
       return NextResponse.json(
@@ -377,21 +393,26 @@ export async function DELETE(req: Request, { params }: RouteContext) {
         id,
         tenantId: tenant.id,
         deletedAt: null,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
+        demoVisitorId: true,
       },
     });
 
     if (!product) {
       return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && product.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
         {
-          message: "Product not found",
+          message: "You can only delete products you created.",
         },
-        {
-          status: 404,
-        },
+        { status: 403 },
       );
     }
 

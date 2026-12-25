@@ -37,7 +37,11 @@ export async function GET() {
      */
     const revenueOrderFilter = {
       tenantId: tenant.id,
-      ...(demoMode ? { demoVisitorId } : {}),
+      ...(demoMode
+        ? {
+            OR: [{ demoVisitorId: null }, { demoVisitorId }],
+          }
+        : {}),
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -105,7 +109,15 @@ export async function GET() {
         where: {
           tenantId: tenant.id,
           status: "REFUNDED",
-          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
+          ...(demoMode
+            ? {
+                order: {
+                  is: {
+                    OR: [{ demoVisitorId: null }, { demoVisitorId }],
+                  },
+                },
+              }
+            : {}),
         },
         select: {
           id: true,
@@ -163,7 +175,7 @@ export async function GET() {
       /*
        * Low-stock products
        */
-      getLowStockProducts(tenant.id),
+      getLowStockProducts(tenant.id, demoMode ? demoVisitorId : undefined),
 
       /*
        * Recent orders
@@ -237,7 +249,11 @@ export async function GET() {
         by: ["status"],
         where: {
           tenantId: tenant.id,
-          ...(demoMode ? { demoVisitorId } : {}),
+          ...(demoMode
+            ? {
+                OR: [{ demoVisitorId: null }, { demoVisitorId }],
+              }
+            : {}),
         },
         _count: {
           id: true,
@@ -276,7 +292,7 @@ export async function GET() {
       /*
        * Activity feed
        */
-      getActivities(tenant.id),
+      getActivities(tenant.id, demoMode ? demoVisitorId : undefined),
     ]);
 
     /*

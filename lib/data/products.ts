@@ -1,17 +1,31 @@
 ﻿import { prisma } from "@/utils/prisma";
 
-export async function getLowStockProducts(tenantId: string) {
+export async function getLowStockProducts(
+  tenantId: string,
+  demoVisitorId?: string | null,
+) {
   const products = await prisma.product.findMany({
     where: {
       tenantId,
-      OR: [
+      AND: [
         {
-          stock: { lt: 5 },
-          variants: { none: {} },
+          OR: [
+            {
+              stock: { lt: 5 },
+              variants: { none: {} },
+            },
+            {
+              variants: { some: {} },
+            },
+          ],
         },
-        {
-          variants: { some: {} },
-        },
+        ...(demoVisitorId
+          ? [
+              {
+                OR: [{ demoVisitorId: null }, { demoVisitorId }],
+              },
+            ]
+          : []),
       ],
     },
     select: {
@@ -30,7 +44,6 @@ export async function getLowStockProducts(tenantId: string) {
   });
 
   const lowStockItems = products.flatMap((product) => {
-    // Simple product
     if (product.variants.length === 0) {
       return product.stock < 5
         ? [
@@ -43,7 +56,6 @@ export async function getLowStockProducts(tenantId: string) {
         : [];
     }
 
-    // Variant product: check each variant independently
     return product.variants
       .filter((variant) => variant.stock < 5)
       .map((variant) => {

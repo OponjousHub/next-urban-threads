@@ -5,6 +5,7 @@ import Link from "next/link";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { redirect } from "next/navigation";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { formatCurrency } from "@/lib/formatCurrency";
 
 export default async function VendorCustomersPage({
@@ -31,21 +32,44 @@ export default async function VendorCustomersPage({
     throw new Error("Default tenant not found");
   }
 
-  // PAGINATION
-  const page = Number(queryParams.page) || 1;
-  const pageSize = 10;
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
+  const demoCustomerFilter = demoMode
+    ? {
+        OR: [{ demoVisitorId: null }, { demoVisitorId }],
+      }
+    : {};
+
+  const demoOrderFilter = demoMode
+    ? {
+        OR: [{ demoVisitorId: null }, { demoVisitorId }],
+      }
+    : {};
+
+  // PAGINATION
+  const page = Math.max(1, Number(queryParams.page) || 1);
+  const pageSize = 10;
   const skip = (page - 1) * pageSize;
+
+  const customerWhere = {
+    tenantId: tenant.id,
+    role: "USER" as const,
+    isDeleted: false,
+    ...demoCustomerFilter,
+  };
 
   const [customers, allCustomersCount, user] = await Promise.all([
     prisma.user.findMany({
-      where: {
-        tenantId: tenant.id,
-        role: "USER",
-        isDeleted: false,
-      },
+      where: customerWhere,
       include: {
-        orders: true,
+        orders: {
+          where: demoOrderFilter,
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -55,11 +79,7 @@ export default async function VendorCustomersPage({
     }),
 
     prisma.user.count({
-      where: {
-        tenantId: tenant.id,
-        isDeleted: false,
-        role: "USER",
-      },
+      where: customerWhere,
     }),
 
     prisma.user.findUnique({
@@ -90,17 +110,17 @@ export default async function VendorCustomersPage({
 
     lastOrder:
       customer.orders.length > 0
-        ? customer.orders.sort(
+        ? [...customer.orders].sort(
             (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
           )[0].createdAt
         : null,
   }));
 
-  // const customers = Array.from(customerMap.values());
-
   const totalCustomers = customerRows.length;
 
-  const repeatBuyers = customerRows.filter((c) => c.orders > 1).length;
+  const repeatBuyers = customerRows.filter(
+    (customer) => customer.orders > 1,
+  ).length;
 
   const startOfMonth = new Date(
     new Date().getFullYear(),
@@ -109,7 +129,7 @@ export default async function VendorCustomersPage({
   );
 
   const newCustomers = customerRows.filter(
-    (c) => c.joinedAt >= startOfMonth,
+    (customer) => customer.joinedAt >= startOfMonth,
   ).length;
 
   const admin = {
@@ -118,22 +138,22 @@ export default async function VendorCustomersPage({
     avatarUrl: user?.avatarUrl,
   };
 
-  // const totalPages = Math.ceil(totalCustomersCount / pageSize);
   const totalPages = Math.ceil(allCustomersCount / pageSize);
+
   return (
     <>
       <AdminHeaderUI
-        title="Customers "
+        title="Customers"
         subtitle="Manage your customers"
         admin={admin}
       />
 
       <div className="space-y-6">
         {/* Stats */}
-        <div className="grid gap-4  grid-cols-3 mx-0">
+        <div className="grid grid-cols-3 gap-4 mx-0">
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-gray-500">Total Customers</p>
-            <h2 className="mt-2 text-3xl font-bold">{totalCustomers}</h2>
+            <h2 className="mt-2 text-3xl font-bold">{allCustomersCount}</h2>
           </div>
 
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
@@ -148,7 +168,7 @@ export default async function VendorCustomersPage({
         </div>
 
         {/* Customers Table */}
-        <div className="overflow-hidden rounded-2xl border bg-white shadow-sm mx-0">
+        <div className="mx-0 overflow-hidden rounded-2xl border bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -167,7 +187,7 @@ export default async function VendorCustomersPage({
               <tbody>
                 {customers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-gray-500">
+                    <td colSpan={8} className="py-12 text-center text-gray-500">
                       No customers yet
                     </td>
                   </tr>
@@ -175,14 +195,18 @@ export default async function VendorCustomersPage({
                   customerRows.map((customer) => (
                     <tr key={customer.id} className="border-t hover:bg-gray-50">
                       <td className="px-4 py-4 font-medium">{customer.name}</td>
+
                       <td className="px-4 py-4 text-gray-600">
                         {customer.email}
                       </td>
+
                       <td className="px-4 py-4">{customer.orders}</td>
+
                       <td className="px-4 py-4 font-medium">
                         {formatCurrency(customer.spent, tenant.currency)}
                       </td>
-                      <td>
+
+                      <td className="px-4 py-4">
                         <span
                           className={`rounded-full px-2 py-1 text-xs ${
                             customer.status === "ACTIVE"
@@ -193,26 +217,21 @@ export default async function VendorCustomersPage({
                           {customer.status}
                         </span>
                       </td>
-                      <td>{customer.joinedAt.toLocaleDateString()}</td>
+
+                      <td className="px-4 py-4">
+                        {customer.joinedAt.toLocaleDateString()}
+                      </td>
+
                       <td className="px-4 py-4 text-gray-600">
                         {customer.lastOrder
                           ? customer.lastOrder.toLocaleDateString()
                           : "Never"}
                       </td>
+
                       <td className="px-4 py-4">
                         <Link
                           href={`/admin/customers/${customer.id}`}
-                          className="
-                        inline-flex items-center gap-2
-                        rounded-xl
-                        bg-gray-100
-                        px-4 py-2
-                        text-sm font-medium
-                        text-gray-700
-                        transition-all
-                        hover:bg-gray-200
-                        hover:shadow-sm
-                        "
+                          className="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-all hover:bg-gray-200 hover:shadow-sm"
                         >
                           👁 View Customer
                         </Link>
@@ -224,6 +243,7 @@ export default async function VendorCustomersPage({
             </table>
           </div>
         </div>
+
         <Pagination
           totalPages={totalPages}
           totalItems={allCustomersCount}

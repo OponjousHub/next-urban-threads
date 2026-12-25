@@ -6,6 +6,7 @@ import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { prisma } from "@/utils/prisma";
 import Link from "next/link";
 import ProductsTable from "@/components/products/product-table";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { getAuthPayload } from "@/lib/server/auth";
 import { redirect } from "next/navigation";
@@ -46,6 +47,13 @@ export default async function ProductsPage({
 
   if (!tenant) {
     throw new Error("Default tenant not found");
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
   }
 
   /* =========================================================
@@ -237,6 +245,7 @@ export default async function ProductsPage({
   const safeProducts = products.map((product) => ({
     ...product,
     price: Number(product.price),
+    canManage: !demoMode || product.demoVisitorId === demoVisitorId,
   }));
 
   /* =========================================================

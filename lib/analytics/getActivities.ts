@@ -4,19 +4,22 @@ import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getLowStockProducts } from "../data/products";
 import { formatCurrency } from "../formatCurrency";
 
-export async function getActivities(tenantId: string) {
+export async function getActivities(
+  tenantId: string,
+  demoVisitorId?: string | null,
+) {
   const tenant = await getDefaultTenant();
+
   if (!tenant) {
     throw new Error("Default tenant not found");
   }
-  // Run queries in parallel
+
   const [recentOrders, recentUsers, lowStock] = await Promise.all([
-    getRecentOrders(tenant.id),
-    getRecentUsers(tenant.id),
-    getLowStockProducts(tenant.id),
+    getRecentOrders(tenantId, demoVisitorId),
+    getRecentUsers(tenantId, demoVisitorId),
+    getLowStockProducts(tenantId, demoVisitorId),
   ]);
 
-  // Merge into activities
   const activities = [
     ...recentOrders.map((order) => ({
       id: `order-${order.id}`,
