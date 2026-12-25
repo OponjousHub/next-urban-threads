@@ -125,13 +125,13 @@ export async function PATCH(
       where: {
         id: param.id,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
         status: true,
         paymentStatus: true,
         refundStatus: true,
+        demoVisitorId: true,
         cancellationRequest: {
           select: {
             status: true,
@@ -142,6 +142,16 @@ export async function PATCH(
 
     if (!existingOrder) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (demoMode && existingOrder.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You cannot update this order because you did not place it during your demo session.",
+        },
+        { status: 403 },
+      );
     }
 
     /*

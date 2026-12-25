@@ -97,17 +97,39 @@ export default function OrderDetails({
     }
 
     setLoading(true);
+
     try {
       const res = await fetch(`/api/orders/${localOrder.id}`, {
         method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
-      if (!res.ok) throw new Error("Failed to update status");
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (res.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data.error ||
+              "You can only update orders placed during your own demo session.",
+          );
+          return;
+        }
+
+        throw new Error(data.error || "Could not update order status");
+      }
+
       setLocalOrder({ ...localOrder, status: newStatus });
+
       appToast.success("Order updated", `Order status updated to ${newStatus}`);
     } catch (err) {
       console.error(err);
-      appToast.error("Update failed", "Could not update order status");
+
+      appToast.error(
+        "Update failed",
+        err instanceof Error ? err.message : "Could not update order status",
+      );
     } finally {
       setLoading(false);
     }

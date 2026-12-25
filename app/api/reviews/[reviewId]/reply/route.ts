@@ -9,13 +9,14 @@ export async function PATCH(
 ) {
   try {
     const { tenant } = await requireAdminOrOwner();
+
     const demoMode = process.env.DEMO_MODE === "true";
     const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
     if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        { error: "Demo session expired" },
-        { status: 401 },
+        { error: "Demo session expired. Please restart the demo." },
+        { status: 403 },
       );
     }
 
@@ -29,16 +30,27 @@ export async function PATCH(
       );
     }
 
+    // Find the review without filtering by visitor.
     const review = await prisma.review.findFirst({
       where: {
         id: reviewId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
     if (!review) {
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
+    }
+
+    // Only the visitor who created the review can reply.
+    if (demoMode && review.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only reply to reviews created during your own demo session.",
+        },
+        { status: 403 },
+      );
     }
 
     const updated = await prisma.review.update({
@@ -50,12 +62,16 @@ export async function PATCH(
     });
 
     await prisma.reviewModerationHistory.create({
-      data: { reviewId, action: "REPLIED" },
+      data: {
+        reviewId,
+        action: "REPLIED",
+      },
     });
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error(error);
+    console.error("REVIEW REPLY ERROR:", error);
+
     return NextResponse.json(
       { error: "Failed to save reply" },
       { status: 500 },

@@ -4,7 +4,6 @@ import ReviewDetail from "@/components/reviews/review-detail";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { getAuthPayload } from "@/lib/server/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
-import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { redirect } from "next/navigation";
 
 type Props = {
@@ -31,18 +30,10 @@ export default async function VendorReviewPage({ params }: Props) {
     notFound();
   }
 
-  const demoMode = process.env.DEMO_MODE === "true";
-  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
-
-  if (demoMode && !demoVisitorId) {
-    notFound();
-  }
-
   const review = await prisma.review.findFirst({
     where: {
       id: reviewId,
       tenantId: tenant.id,
-      ...(demoMode ? { demoVisitorId } : {}),
     },
     include: {
       user: true,
@@ -74,7 +65,6 @@ export default async function VendorReviewPage({ params }: Props) {
       where: {
         userId: review?.userId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       include: {
         items: {

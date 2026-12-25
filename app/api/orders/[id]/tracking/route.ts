@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
-import { TrackingEventType } from "@prisma/client";
+import { OrderStatus, TrackingEventType } from "@prisma/client";
 import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { requireAdminOrOwner } from "@/lib/server/auth";
 
@@ -11,12 +11,12 @@ type RouteContext = {
 
 // ============================================================
 // GET TRACKING EVENTS
+// All demo visitors can view tenant orders and their tracking.
 // ============================================================
 
 export async function GET(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
-
     const tenant = await getDefaultTenant();
 
     if (!tenant) {
@@ -36,15 +36,16 @@ export async function GET(req: Request, { params }: RouteContext) {
       );
     }
 
-    // Confirm the order belongs to this visitor in demo mode.
+    // Allow viewing any order belonging to this tenant.
     const order = await prisma.order.findFirst({
       where: {
         id,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
+        status: true,
+        demoVisitorId: true,
       },
     });
 
@@ -62,14 +63,16 @@ export async function GET(req: Request, { params }: RouteContext) {
       },
     });
 
-    return NextResponse.json(events);
+    return NextResponse.json({
+      orderStatus: order.status,
+      canManage: !demoMode || order.demoVisitorId === demoVisitorId,
+      events,
+    });
   } catch (error) {
     console.error("GET TRACKING EVENTS ERROR:", error);
 
     return NextResponse.json(
-      {
-        error: "Failed to fetch tracking",
-      },
+      { error: "Failed to fetch tracking" },
       { status: 500 },
     );
   }
@@ -77,18 +80,17 @@ export async function GET(req: Request, { params }: RouteContext) {
 
 // ============================================================
 // POST MANUAL TRACKING EVENT
+// Only the visitor who created the order can update it.
 // ============================================================
 
 export async function POST(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
 
-    // Require an authenticated administrator or owner.
-    let user;
     let tenant;
 
     try {
-      ({ user, tenant } = await requireAdminOrOwner());
+      ({ tenant } = await requireAdminOrOwner());
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unauthorized";
 
@@ -108,19 +110,15 @@ export async function POST(req: Request, { params }: RouteContext) {
       );
     }
 
-    const body = await req.json();
-
-    const { title, description, location, type, status } = body;
-
-    // Confirm the order belongs to this tenant and visitor.
+    // Find the tenant order without filtering by visitor.
     const order = await prisma.order.findFirst({
       where: {
         id,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
+        demoVisitorId: true,
       },
     });
 
@@ -128,16 +126,66 @@ export async function POST(req: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    const event = await prisma.orderTrackingEvent.create({
-      data: {
-        orderId: order.id,
-        tenantId: tenant.id,
-        type: type || TrackingEventType.STATUS_CHANGE,
-        status: status || undefined,
-        title,
-        description,
-        location,
-      },
+    // Enforce ownership separately so foreign orders return 403.
+    if (demoMode && order.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You cannot update this order because you did not place it during your demo session.",
+        },
+        { status: 403 },
+      );
+    }
+
+    const body = await req.json();
+    const { title, description, location, type, status } = body;
+
+    if (!title || typeof title !== "string") {
+      return NextResponse.json(
+        { error: "A tracking event title is required." },
+        { status: 400 },
+      );
+    }
+
+    if (status !== undefined && !Object.values(OrderStatus).includes(status)) {
+      return NextResponse.json(
+        { error: "Invalid order status." },
+        { status: 400 },
+      );
+    }
+
+    const eventType =
+      type && Object.values(TrackingEventType).includes(type)
+        ? type
+        : TrackingEventType.STATUS_CHANGE;
+
+    const event = await prisma.$transaction(async (tx) => {
+      const trackingEvent = await tx.orderTrackingEvent.create({
+        data: {
+          orderId: order.id,
+          tenantId: tenant.id,
+          type: eventType,
+          status: status || undefined,
+          title,
+          description,
+          location,
+        },
+      });
+
+      if (status) {
+        await tx.order.updateMany({
+          where: {
+            id: order.id,
+            tenantId: tenant.id,
+            ...(demoMode ? { demoVisitorId } : {}),
+          },
+          data: {
+            status,
+          },
+        });
+      }
+
+      return trackingEvent;
     });
 
     return NextResponse.json(event, { status: 201 });
@@ -145,9 +193,7 @@ export async function POST(req: Request, { params }: RouteContext) {
     console.error("CREATE TRACKING EVENT ERROR:", error);
 
     return NextResponse.json(
-      {
-        error: "Failed to create tracking event",
-      },
+      { error: "Failed to create tracking event" },
       { status: 500 },
     );
   }

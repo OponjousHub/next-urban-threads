@@ -63,19 +63,12 @@ export default function ReviewDetail({
   const router = useRouter();
 
   const canModerate = true;
-
-  /**
-   * Delete permission.
-   */
   const canDeleteReview = true;
 
   const updateStatus = async (status: "APPROVED" | "REJECTED") => {
     try {
       setLoadingAction(status);
       setUpdatingStatus(true);
-
-      // Optimistic update
-      setCurrentStatus(status);
 
       const response = await fetch(`/api/reviews/${review.id}`, {
         method: "PATCH",
@@ -85,9 +78,22 @@ export default function ReviewDetail({
         body: JSON.stringify({ status }),
       });
 
-      if (!response.ok) {
-        throw new Error();
+      const data = await response.json().catch(() => null);
+
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data?.error ||
+            "You can only manage reviews created during your own demo session.",
+        );
+        return;
       }
+
+      if (!response.ok) {
+        throw new Error(data?.error || "Could not update review");
+      }
+
+      setCurrentStatus(status);
 
       appToast.success(
         "Success",
@@ -98,9 +104,12 @@ export default function ReviewDetail({
     } catch (error) {
       console.error(error);
 
-      setCurrentStatus(review.status);
-
-      appToast.error("Failed", `Could not ${status.toLowerCase()} review`);
+      appToast.error(
+        "Failed",
+        error instanceof Error
+          ? error.message
+          : `Could not ${status.toLowerCase()} review`,
+      );
     } finally {
       setLoadingAction(null);
       setUpdatingStatus(false);
@@ -109,10 +118,6 @@ export default function ReviewDetail({
 
   const saveReply = async () => {
     try {
-      // if (!reply) {
-      //   appToast.warning("Reply empty", "The reply field cannot be empty!");
-      //   return;
-      // }
       setSavingReply(true);
 
       const response = await fetch(`/api/reviews/${review.id}/reply`, {
@@ -120,19 +125,30 @@ export default function ReviewDetail({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          reply,
-        }),
+        body: JSON.stringify({ reply }),
       });
 
+      const data = await response.json().catch(() => null);
+
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data?.error ||
+            "You can only manage reviews created during your own demo session.",
+        );
+        return;
+      }
+
+      if (response.status === 400) {
+        appToast.error(
+          "Field empty",
+          data?.error || data?.message || "Please enter a reply.",
+        );
+        return;
+      }
+
       if (!response.ok) {
-        const replyData = await response.json();
-        if (replyData.status === 400) {
-          appToast.error("Field empty", replyData.message);
-          return;
-        } else {
-          throw new Error();
-        }
+        throw new Error(data?.error || "Could not save reply");
       }
 
       appToast.success("Reply Saved", "Customer response updated successfully");
@@ -141,7 +157,10 @@ export default function ReviewDetail({
     } catch (error) {
       console.error(error);
 
-      appToast.error("Failed", "Could not save reply");
+      appToast.error(
+        "Failed",
+        error instanceof Error ? error.message : "Could not save reply",
+      );
     } finally {
       setSavingReply(false);
     }
@@ -155,11 +174,20 @@ export default function ReviewDetail({
         method: "DELETE",
       });
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
+      const data = await response.json().catch(() => null);
 
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data?.error ||
+            "You can only manage reviews created during your own demo session.",
+        );
+        return;
+      }
+
+      if (!response.ok) {
         throw new Error(
-          data?.message || data?.error || "Could not delete review",
+          data?.error || data?.message || "Could not delete review",
         );
       }
 

@@ -1,4 +1,4 @@
-import { NextResponse, NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { requireAdminOrOwner } from "@/lib/server/auth";
 import { getDemoVisitorId } from "@/lib/server/demo-visitor";
@@ -9,13 +9,14 @@ export async function PATCH(
 ) {
   try {
     const { tenant } = await requireAdminOrOwner();
+
     const demoMode = process.env.DEMO_MODE === "true";
     const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
     if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        { error: "Demo session expired" },
-        { status: 401 },
+        { error: "Demo session expired. Please restart the demo." },
+        { status: 403 },
       );
     }
 
@@ -29,16 +30,27 @@ export async function PATCH(
       );
     }
 
+    // Find the review without filtering by visitor.
     const review = await prisma.review.findFirst({
       where: {
         id: reviewId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
     if (!review) {
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
+    }
+
+    // Only the visitor who created the review can moderate it.
+    if (demoMode && review.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only approve or reject reviews created during your own demo session.",
+        },
+        { status: 403 },
+      );
     }
 
     const updated = await prisma.review.update({
@@ -55,7 +67,8 @@ export async function PATCH(
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error(error);
+    console.error("UPDATE REVIEW ERROR:", error);
+
     return NextResponse.json(
       { error: "Failed to update review" },
       { status: 500 },
@@ -64,28 +77,29 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  req: NextRequest,
+  req: Request,
   { params }: { params: Promise<{ reviewId: string }> },
 ) {
   try {
     const { tenant } = await requireAdminOrOwner();
+
     const demoMode = process.env.DEMO_MODE === "true";
     const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
     if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        { error: "Demo session expired" },
-        { status: 401 },
+        { error: "Demo session expired. Please restart the demo." },
+        { status: 403 },
       );
     }
 
     const { reviewId } = await params;
 
+    // Find the review without filtering by visitor.
     const review = await prisma.review.findFirst({
       where: {
         id: reviewId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
@@ -93,15 +107,30 @@ export async function DELETE(
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
     }
 
-    // Remove dependent moderation history before deleting the review.
+    // Only the visitor who created the review can delete it.
+    if (demoMode && review.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only delete reviews created during your own demo session.",
+        },
+        { status: 403 },
+      );
+    }
+
     await prisma.$transaction([
-      prisma.reviewModerationHistory.deleteMany({ where: { reviewId } }),
-      prisma.review.delete({ where: { id: reviewId } }),
+      prisma.reviewModerationHistory.deleteMany({
+        where: { reviewId },
+      }),
+      prisma.review.delete({
+        where: { id: reviewId },
+      }),
     ]);
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(error);
+    console.error("DELETE REVIEW ERROR:", error);
+
     return NextResponse.json(
       { error: "Failed to delete review" },
       { status: 500 },

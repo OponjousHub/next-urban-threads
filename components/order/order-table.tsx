@@ -114,6 +114,7 @@ export default function OrdersTable({
 
       const res = await fetch(`/api/orders/${orderId}`, {
         method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(action.type === "status" && {
             status: action.value,
@@ -124,7 +125,20 @@ export default function OrdersTable({
         }),
       });
 
-      if (!res.ok) throw new Error();
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (res.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data.error ||
+              "You can only update orders placed during your own demo session.",
+          );
+          return;
+        }
+
+        throw new Error(data.error || "Could not update order");
+      }
 
       appToast.success(
         "Order updated",
@@ -134,8 +148,11 @@ export default function OrdersTable({
       );
 
       router.refresh();
-    } catch (err: any) {
-      appToast.error("Update failed", err?.message || "Could not update order");
+    } catch (err) {
+      appToast.error(
+        "Update failed",
+        err instanceof Error ? err.message : "Could not update order",
+      );
     } finally {
       setLoading(false);
       setShowModal(false);

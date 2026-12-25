@@ -34,7 +34,6 @@ export default async function AdminReviewsPage() {
     prisma.review.findMany({
       where: {
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
       include: {
         user: {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
+import { appToast } from "@/utils/appToast";
 
 /* ---------------- TYPES ---------------- */
 
@@ -58,6 +59,8 @@ export default function AdminOrderTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [activeStatus, setActiveStatus] = useState<string | null>(null);
   const [location, setLocation] = useState("");
+  const [orderStatus, setOrderStatus] = useState<string>("PENDING");
+  const [canManage, setCanManage] = useState(false);
 
   if (!orderId) return null;
 
@@ -65,12 +68,19 @@ export default function AdminOrderTrackingPage() {
 
   const fetchEvents = async () => {
     setLoading(true);
+
     try {
       const res = await fetch(`/api/orders/${orderId}/tracking`);
       const data = await res.json();
 
-      // newest first
-      const sorted = [...data].sort(
+      if (!res.ok) {
+        throw new Error(data.error || "Could not load tracking information.");
+      }
+
+      setOrderStatus(data.orderStatus);
+      setCanManage(data.canManage);
+
+      const sorted = [...data.events].sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
@@ -78,6 +88,11 @@ export default function AdminOrderTrackingPage() {
       setEvents(sorted);
     } catch (err) {
       console.error(err);
+
+      appToast.error(
+        "Tracking unavailable",
+        err instanceof Error ? err.message : "Could not load tracking.",
+      );
     } finally {
       setLoading(false);
     }
@@ -92,10 +107,18 @@ export default function AdminOrderTrackingPage() {
     const config = STATUS_CONFIG[status];
     if (!config) return;
 
-    setActiveStatus(status); // 🔥 locks UI instantly
+    if (!canManage) {
+      appToast.warning(
+        "Not allowed",
+        "You cannot update this order because you did not place it during your demo session.",
+      );
+      return;
+    }
+
+    setActiveStatus(status);
 
     try {
-      await fetch(`/api/admin/orders/${orderId}/tracking`, {
+      const res = await fetch(`/api/orders/${orderId}/tracking`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -103,21 +126,39 @@ export default function AdminOrderTrackingPage() {
         body: JSON.stringify({
           status,
           title: config.title,
-          message: config.message,
+          description: config.message,
           location,
           type: "STATUS_CHANGE",
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (res.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data.error || "You cannot update this order.",
+          );
+          return;
+        }
+
+        throw new Error(data.error || "Could not update tracking.");
+      }
+
       setLocation("");
+      appToast.success("Tracking updated", config.title);
+
       await fetchEvents();
     } catch (err) {
-      console.error(err);
+      appToast.error(
+        "Update failed",
+        err instanceof Error ? err.message : "Could not update tracking.",
+      );
     } finally {
       setActiveStatus(null);
     }
   };
-
   /* ---------------- UI ---------------- */
 
   return (
@@ -142,8 +183,7 @@ export default function AdminOrderTrackingPage() {
               const config = STATUS_CONFIG[status];
               const statusIndex = ORDER_FLOW.indexOf(status);
 
-              const currentStatus = events[0]?.status;
-              const currentIndex = ORDER_FLOW.indexOf(currentStatus);
+              const currentIndex = ORDER_FLOW.indexOf(orderStatus);
 
               const isLoading = activeStatus === status;
 
