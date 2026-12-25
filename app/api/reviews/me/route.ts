@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function GET(req: Request) {
   try {
@@ -20,19 +21,25 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    // 1. Validate that the order belongs to this customer and tenant.
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo session expired" },
+        { status: 401 },
+      );
+    }
+
     const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         userId,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       include: {
-        items: {
-          select: {
-            productId: true,
-          },
-        },
+        items: { select: { productId: true } },
       },
     });
 
@@ -40,24 +47,20 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    // 2. Extract product IDs from the order.
     const productIds = order.items.map((item) => item.productId);
 
-    // 3. Fetch this customer's reviews for those products.
     const reviews = await prisma.review.findMany({
       where: {
         userId,
         tenantId: tenant.id,
-        productId: {
-          in: productIds,
-        },
+        productId: { in: productIds },
+        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
     return NextResponse.json(reviews);
   } catch (error) {
     console.error("Failed to fetch customer reviews:", error);
-
     return NextResponse.json(
       { message: "Failed to fetch reviews" },
       { status: 500 },

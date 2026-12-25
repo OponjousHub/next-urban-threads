@@ -4,6 +4,7 @@ import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { getAuthPayload } from "@/lib/server/auth";
 import { redirect } from "next/navigation";
 import ReviewsTable from "@/components/admin/reviews/ReviewsTable";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export default async function AdminReviewsPage() {
   const tenant = await getDefaultTenant();
@@ -21,10 +22,19 @@ export default async function AdminReviewsPage() {
   if (!tenant) {
     throw new Error("Tenant not found");
   }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
   const [reviews, user] = await Promise.all([
     prisma.review.findMany({
       where: {
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       include: {
         user: {

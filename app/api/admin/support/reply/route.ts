@@ -1,36 +1,57 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/utils/prisma";
 import { sendEmail } from "@/app/lib/email/sendEmail";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { ContactSupportEmail } from "@/app/lib/email/template/contact-support";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
-  const tenant = await getDefaultTenant();
-
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   try {
-    const { email, name, message } = await req.json();
+    const { tenant } = await requireAdminOrOwner();
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
-    if (!email || !name || !message) {
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired" },
+        { status: 401 },
+      );
+    }
+
+    const { id, email, name, message } = await req.json();
+
+    if (!id || !email || !name || !message?.trim()) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
       );
     }
 
-    // ✅ Use template in REPLY mode
+    const contact = await prisma.contact.findFirst({
+      where: {
+        id,
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
+      },
+    });
+
+    if (!contact || contact.email !== email) {
+      return NextResponse.json(
+        { error: "Support message not found" },
+        { status: 404 },
+      );
+    }
+
     const template = ContactSupportEmail({
-      name,
-      email,
-      message,
+      name: contact.name,
+      email: contact.email,
+      message: message.trim(),
       tenantName: tenant.name,
       isReply: true,
     });
 
     await sendEmail({
-      to: email,
+      to: contact.email,
       subject: template.subject,
       html: template.html,
       category: "support",

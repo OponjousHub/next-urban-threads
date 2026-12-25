@@ -4,7 +4,7 @@ import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function POST(req: Request) {
   try {
-    const { tenant } = await requireAdminOrOwner();
+    const { tenant, user } = await requireAdminOrOwner();
 
     const body = await req.json();
     const notificationId = body?.notificationId;
@@ -28,6 +28,17 @@ export async function POST(req: Request) {
         { error: "Notification not found" },
         { status: 404 },
       );
+    }
+
+    // A baseline notification is visible but must never be modified.
+    if (notification.adminId !== user.id) {
+      return NextResponse.json({
+        success: true,
+        notification: {
+          ...notification,
+          isRead: true,
+        },
+      });
     }
 
     const updatedNotification = await prisma.adminNotification.update({

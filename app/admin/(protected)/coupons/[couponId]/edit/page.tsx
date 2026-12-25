@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/utils/prisma";
 import CouponForm from "@/components/coupons/coupon-form";
 import { getAuthPayload } from "@/lib/server/auth";
-import { redirect } from "next/navigation";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 type Props = {
   params: Promise<{
@@ -13,9 +13,7 @@ type Props = {
 export default async function EditCouponPage({ params }: Props) {
   const { couponId } = await params;
 
-  const { tenant } = await getAuthPayload();
-
-  const { userId, role } = await getAuthPayload();
+  const { tenant, userId, role } = await getAuthPayload();
 
   if (!userId) {
     redirect("/login");
@@ -25,16 +23,42 @@ export default async function EditCouponPage({ params }: Props) {
     redirect("/");
   }
 
-  const coupon = await prisma.coupon.findFirst({
-    where: {
-      id: couponId,
-      tenantId: tenant?.id,
-    },
-  });
+  if (!tenant?.id) {
+    notFound();
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = await getDemoVisitorId();
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
+  const [coupon, user] = await Promise.all([
+    prisma.coupon.findFirst({
+      where: {
+        id: couponId,
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
+      },
+    }),
+
+    prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        name: true,
+        email: true,
+        avatarUrl: true,
+      },
+    }),
+  ]);
 
   if (!coupon) {
     notFound();
   }
+
   const safeCoupon = {
     ...coupon,
     value: Number(coupon.value),
@@ -49,17 +73,6 @@ export default async function EditCouponPage({ params }: Props) {
       : "",
   };
 
-  const user = await prisma.user.findUnique({
-    where: {
-      id: userId,
-    },
-    select: {
-      name: true,
-      email: true,
-      avatarUrl: true,
-    },
-  });
-
   const admin = {
     name: user?.name,
     email: user?.email,
@@ -67,13 +80,11 @@ export default async function EditCouponPage({ params }: Props) {
   };
 
   return (
-    <>
-      <CouponForm
-        mode="edit"
-        coupon={safeCoupon}
-        basePath={"/admin/coupons"}
-        admin={admin}
-      />
-    </>
+    <CouponForm
+      mode="edit"
+      coupon={safeCoupon}
+      basePath="/admin/coupons"
+      admin={admin}
+    />
   );
 }

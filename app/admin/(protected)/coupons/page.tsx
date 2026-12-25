@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { redirect } from "next/navigation";
 import CouponsTable from "@/components/admin/coupons/CouponsTable";
@@ -20,12 +21,19 @@ export default async function AdminCouponsPage() {
     throw new Error("Tenant not found");
   }
 
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = await getDemoVisitorId();
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
   const [coupons, user] = await Promise.all([
     prisma.coupon.findMany({
       where: {
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
-
       orderBy: {
         createdAt: "desc",
       },
@@ -35,7 +43,6 @@ export default async function AdminCouponsPage() {
       where: {
         id: userId,
       },
-
       select: {
         name: true,
         email: true,
@@ -85,33 +92,29 @@ export default async function AdminCouponsPage() {
 
       <div className="space-y-6">
         {/* KPI */}
-
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-          {" "}
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-gray-500">Total Coupons</p>
-
             <h2 className="mt-2 text-3xl font-bold">{totalCoupons}</h2>
           </div>
+
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-gray-500">Active Coupons</p>
-
             <h2 className="mt-2 text-3xl font-bold">{activeCoupons}</h2>
           </div>
+
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-gray-500">Expired Coupons</p>
-
             <h2 className="mt-2 text-3xl font-bold">{expiredCoupons}</h2>
           </div>
+
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-gray-500">Total Uses</p>
-
             <h2 className="mt-2 text-3xl font-bold">{totalUses}</h2>
           </div>
         </div>
 
         {/* Actions */}
-
         <div className="flex justify-end">
           <Link
             href="/admin/coupons/new"
@@ -122,9 +125,8 @@ export default async function AdminCouponsPage() {
         </div>
 
         {/* Table */}
-
         <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-          <CouponsTable coupons={couponRows} />{" "}
+          <CouponsTable coupons={couponRows} />
         </div>
       </div>
     </>

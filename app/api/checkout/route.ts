@@ -42,6 +42,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo visitor session is missing or expired" },
+        { status: 403 },
+      );
+    }
+
+    if (demoMode) {
+      const customerAccess = await prisma.user.findFirst({
+        where: {
+          id: userId,
+          tenantId: tenant.id,
+          OR: [{ demoVisitorId: null }, { demoVisitorId }],
+        },
+        select: { id: true },
+      });
+
+      if (!customerAccess) {
+        return NextResponse.json(
+          {
+            message: "Customer account is not available in this demo session.",
+          },
+          { status: 403 },
+        );
+      }
+    }
+
     // ---------------------------------------------------------
     // 2. Request body
     // ---------------------------------------------------------
@@ -144,6 +174,9 @@ export async function POST(req: NextRequest) {
           id: addressId,
           userId,
           tenantId: tenant.id,
+          ...(demoMode
+            ? { OR: [{ demoVisitorId: null }, { demoVisitorId }] }
+            : {}),
         },
         select: {
           id: true,
@@ -202,6 +235,7 @@ export async function POST(req: NextRequest) {
             ...addressData,
             userId,
             tenantId: tenant.id,
+            ...(demoMode && demoVisitorId ? { demoVisitorId } : {}),
             isDefault: false,
           },
         });
@@ -216,6 +250,7 @@ export async function POST(req: NextRequest) {
             ...addressData,
             userId,
             tenantId: tenant.id,
+            ...(demoMode && demoVisitorId ? { demoVisitorId } : {}),
             isTemporary: true,
           },
         });
@@ -475,6 +510,11 @@ export async function POST(req: NextRequest) {
             in: uniqueCouponIds,
           },
           tenantId: tenant.id,
+          ...(demoMode
+            ? {
+                OR: [{ demoVisitorId: null }, { demoVisitorId }],
+              }
+            : {}),
         },
       });
 
@@ -688,6 +728,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId,
         tenantId: tenant.id,
+        ...(demoMode && demoVisitorId ? { demoVisitorId } : {}),
         storefrontSessionId,
 
         shippingAddressId,

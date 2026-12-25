@@ -1,6 +1,8 @@
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
+import { getLoggedInUserId } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 type Params = {
   params: Promise<{
@@ -92,6 +94,20 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const userId = await getLoggedInUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired" },
+        { status: 401 },
+      );
+    }
     const category = await prisma.category.findFirst({
       where: {
         id,
@@ -109,6 +125,17 @@ export async function PATCH(req: Request, { params }: Params) {
     const body = await req.json();
 
     const action = body.action;
+
+    if (
+      demoMode &&
+      action !== "moveProducts" &&
+      category.demoVisitorId !== demoVisitorId
+    ) {
+      return NextResponse.json(
+        { error: "Category not found" },
+        { status: 404 },
+      );
+    }
 
     /* ===================================================== */
     /* MOVE PRODUCTS                                         */
@@ -157,6 +184,7 @@ export async function PATCH(req: Request, { params }: Params) {
           categoryId: category.id,
           tenantId: tenant.id,
           deletedAt: null,
+          ...(demoMode ? { demoVisitorId } : {}),
         },
       });
 
@@ -173,6 +201,7 @@ export async function PATCH(req: Request, { params }: Params) {
           categoryId: category.id,
           tenantId: tenant.id,
           deletedAt: null,
+          ...(demoMode ? { demoVisitorId } : {}),
         },
         data: {
           categoryId: targetCategory.id,
@@ -319,6 +348,20 @@ export async function DELETE(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const userId = await getLoggedInUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired" },
+        { status: 401 },
+      );
+    }
     const category = await prisma.category.findFirst({
       where: {
         id,
@@ -331,6 +374,13 @@ export async function DELETE(req: Request, { params }: Params) {
         {
           error: "Category not found",
         },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && category.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        { error: "Category not found" },
         { status: 404 },
       );
     }

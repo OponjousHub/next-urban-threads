@@ -77,6 +77,7 @@ export default function SupportPageClient({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          id: selected.id,
           email: selected.email,
           name: selected.name,
           message: reply.trim(),

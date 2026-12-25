@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { prisma } from "@/utils/prisma";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 import {
   getCouponCartLines,
@@ -11,16 +12,20 @@ import {
 
 export async function POST(req: Request) {
   try {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json([], { status: 403 });
+    }
+
     const tenant = await getDefaultTenant();
 
     if (!tenant) {
-      return NextResponse.json([], {
-        status: 200,
-      });
+      return NextResponse.json([], { status: 200 });
     }
 
     const body = await req.json();
-
     const items = (body.items as CouponCartItem[]) ?? [];
 
     if (!items.length) {
@@ -28,45 +33,31 @@ export async function POST(req: Request) {
     }
 
     const lines = await getCouponCartLines(tenant.id, items);
-
     const now = new Date();
 
     const coupons = await prisma.coupon.findMany({
       where: {
         tenantId: tenant.id,
         active: true,
-
-        OR: [
-          {
-            startsAt: null,
-          },
-          {
-            startsAt: {
-              lte: now,
-            },
-          },
-        ],
-
         AND: [
-          {
-            OR: [
-              {
-                expiresAt: null,
-              },
-              {
-                expiresAt: {
-                  gte: now,
+          ...(demoMode
+            ? [
+                {
+                  OR: [{ demoVisitorId: null }, { demoVisitorId }],
                 },
-              },
-            ],
+              ]
+            : []),
+          {
+            OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+          },
+          {
+            OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
           },
         ],
       },
-
       orderBy: {
         createdAt: "desc",
       },
-
       select: {
         id: true,
         code: true,
@@ -89,8 +80,7 @@ export async function POST(req: Request) {
         validateCouponForCart(coupon, lines, now);
         availableCoupons.push(serializeCoupon(coupon));
       } catch {
-        // Coupon exists but is not applicable
-        // to this particular cart.
+        // Coupon is not applicable to this cart.
       }
     }
 

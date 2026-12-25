@@ -10,12 +10,12 @@ export default function DemoBanner() {
     >
       <p className="mx-auto max-w-7xl leading-relaxed">
         <strong className="font-bold">RAYNTA LIVE DEMO</strong>
-        {" — "}
-        Explore the storefront and administration area. You can create, edit and
-        delete your own data, including creating your own administrator account
-        and changing its password. Your activities are isolated from other
-        visitors and automatically removed within 24 hours. No real payments are
-        processed and no actual emails are sent.
+        **RAYNTA LIVE DEMO** — Explore the storefront and admin area. Create,
+        edit and delete your own data, including your administrator account.
+        Your activities are private and automatically deleted within 24 hours.
+        Payments are simulated. No real money is charged. You may receive
+        Paystack or Flutterwave test payment alerts, but no actual charges are
+        made. RAYNTA does not send application emails.
       </p>
     </div>
   );

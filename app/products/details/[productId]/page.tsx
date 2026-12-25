@@ -5,6 +5,7 @@ import { ProductDetailSkeleton } from "@/components/products/productDetailSkelet
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 async function getProduct(id: string) {
   const res = await fetch(
@@ -25,9 +26,12 @@ export default async function ProductDetailPage({
 }) {
   const auth = await getAuthPayload();
   const tenant = await getDefaultTenant();
+
   if (!tenant) throw new Error("Default tenant not found");
 
   const role = auth?.role || "GUEST";
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
   const { productId } = await params;
   const product = await getProduct(productId);
@@ -39,6 +43,14 @@ export default async function ProductDetailPage({
       productId,
       tenantId: tenant.id,
       status: "APPROVED",
+      ...(demoMode
+        ? {
+            OR: [
+              { demoVisitorId: null },
+              ...(demoVisitorId ? [{ demoVisitorId }] : []),
+            ],
+          }
+        : {}),
     },
     include: { user: true },
     orderBy: { createdAt: "desc" },
@@ -48,15 +60,16 @@ export default async function ProductDetailPage({
   let userReview = null;
 
   try {
-    const { userId, tenant } = await getAuthPayload();
+    const { userId, tenant: authTenant } = await getAuthPayload();
 
-    if (userId && tenant?.id) {
+    if (userId && authTenant?.id && (!demoMode || demoVisitorId)) {
       const hasPurchased = await prisma.order.findFirst({
         where: {
           userId,
-          tenantId: tenant.id,
+          tenantId: authTenant.id,
           paymentStatus: "PAID",
           status: "DELIVERED",
+          ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
           items: {
             some: { productId },
           },
@@ -66,13 +79,19 @@ export default async function ProductDetailPage({
       userReview = await prisma.review.findFirst({
         where: {
           userId,
-          tenantId: tenant.id,
+          tenantId: authTenant.id,
           productId,
+          ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
         },
       });
 
       const alreadyReviewed = await prisma.review.findFirst({
-        where: { userId, productId },
+        where: {
+          userId,
+          tenantId: authTenant.id,
+          productId,
+          ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
+        },
       });
 
       canReview = !!hasPurchased && !alreadyReviewed;
@@ -80,6 +99,7 @@ export default async function ProductDetailPage({
   } catch (err) {
     console.error(err);
   }
+
   return (
     <Suspense fallback={<ProductDetailSkeleton />}>
       <ProductDetailUI

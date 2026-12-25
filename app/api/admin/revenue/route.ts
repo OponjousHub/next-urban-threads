@@ -3,6 +3,7 @@ import { prisma } from "@/utils/prisma";
 import { calculateChange } from "@/lib/analytics/calculateChange";
 import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 const MIN_CONVERSION_SESSIONS = 10;
 const MIN_RETURNING_CUSTOMERS = 10;
@@ -75,12 +76,23 @@ export async function GET(req: Request) {
 
     const { tenant } = await requireAdminOrOwner();
 
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo session expired. Please restart the demo." },
+        { status: 403 },
+      );
+    }
+
     // ---------------------------------------------------------
     // REUSABLE REVENUE ORDER FILTER
     // ---------------------------------------------------------
 
     const revenueOrderFilter = {
       tenantId: tenant.id,
+      ...(demoMode ? { demoVisitorId } : {}),
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -176,6 +188,7 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
           status: "REFUNDED",
           updatedAt: {
             gte: startDate,
@@ -196,6 +209,7 @@ export async function GET(req: Request) {
       prisma.refundRequest.findMany({
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
           status: "REFUNDED",
           updatedAt: {
             gte: previousStartDate,
@@ -258,6 +272,7 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
           startedAt: {
             gte: startDate,
           },
@@ -271,6 +286,7 @@ export async function GET(req: Request) {
       prisma.storefrontSession.count({
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
           startedAt: {
             gte: previousStartDate,
             lt: startDate,
@@ -325,6 +341,7 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
           createdAt: {
             gte: startDate,
           },
@@ -354,6 +371,7 @@ export async function GET(req: Request) {
 
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
           createdAt: {
             gte: previousStartDate,
             lt: startDate,

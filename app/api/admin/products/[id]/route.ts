@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import InventoryService from "@/lib/inventory/inventory.service";
+import { getLoggedInUserId } from "@/lib/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 type Variant = {
   id?: string;
@@ -20,7 +22,7 @@ type RouteContext = {
 };
 
 /* =========================================================
-   PATCH — UPDATE PRODUCT
+   PATCH â€” UPDATE PRODUCT
    ========================================================= */
 
 export async function PATCH(req: Request, { params }: RouteContext) {
@@ -51,6 +53,19 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       );
     }
 
+    const userId = await getLoggedInUserId();
+
+    if (!userId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json();
 
     const {
@@ -79,6 +94,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
         id,
         tenantId: tenant.id,
         deletedAt: null,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
@@ -102,6 +118,25 @@ export async function PATCH(req: Request, { params }: RouteContext) {
        TRANSACTION
        ========================================================= */
 
+    // Categories may be shared across demo visitors, but must belong to this tenant.
+    if (category !== undefined && category !== "") {
+      const categoryRecord = await prisma.category.findFirst({
+        where: {
+          id: category,
+          tenantId: tenant.id,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!categoryRecord) {
+        return NextResponse.json(
+          { message: "Category not found" },
+          { status: 404 },
+        );
+      }
+    }
     const updated = await prisma.$transaction(async (tx) => {
       /* -------------------------------------------------------
          Build product update data
@@ -179,13 +214,13 @@ export async function PATCH(req: Request, { params }: RouteContext) {
          Important:
 
          variants === undefined
-           → do NOT touch existing variants
+           â†’ do NOT touch existing variants
 
          variants === []
-           → remove all variants
+           â†’ remove all variants
 
          variants === [...]
-           → replace existing variants
+           â†’ replace existing variants
       ======================================================= */
 
       /* =======================================================
@@ -290,7 +325,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 }
 
 /* =========================================================
-   DELETE — SOFT DELETE PRODUCT
+   DELETE â€” SOFT DELETE PRODUCT
    ========================================================= */
 
 export async function DELETE(req: Request, { params }: RouteContext) {
@@ -321,6 +356,18 @@ export async function DELETE(req: Request, { params }: RouteContext) {
       );
     }
 
+    const userId = await getLoggedInUserId();
+
+    if (!userId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
     /* ---------------------------------------------------------
        Make sure product belongs to tenant
        --------------------------------------------------------- */
@@ -330,6 +377,7 @@ export async function DELETE(req: Request, { params }: RouteContext) {
         id,
         tenantId: tenant.id,
         deletedAt: null,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { TrackingEventType } from "@prisma/client";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
+import { requireAdminOrOwner } from "@/lib/server/auth";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -24,9 +26,35 @@ export async function GET(req: Request, { params }: RouteContext) {
       );
     }
 
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired. Please restart the demo." },
+        { status: 403 },
+      );
+    }
+
+    // Confirm the order belongs to this visitor in demo mode.
+    const order = await prisma.order.findFirst({
+      where: {
+        id,
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
     const events = await prisma.orderTrackingEvent.findMany({
       where: {
-        orderId: id,
+        orderId: order.id,
         tenantId: tenant.id,
       },
       orderBy: {
@@ -50,26 +78,33 @@ export async function GET(req: Request, { params }: RouteContext) {
 // ============================================================
 // POST MANUAL TRACKING EVENT
 // ============================================================
-//
-// IMPORTANT:
-// This creates a tracking event only.
-// It does NOT change Order.status.
-//
-// Normal order status changes are handled by:
-// PATCH /api/orders/[id]
-//
-// ============================================================
 
 export async function POST(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
 
-    const tenant = await getDefaultTenant();
+    // Require an authenticated administrator or owner.
+    let user;
+    let tenant;
 
-    if (!tenant) {
+    try {
+      ({ user, tenant } = await requireAdminOrOwner());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unauthorized";
+
       return NextResponse.json(
-        { error: "Default tenant not found" },
-        { status: 404 },
+        { error: message },
+        { status: message === "Forbidden" ? 403 : 401 },
+      );
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired. Please restart the demo." },
+        { status: 403 },
       );
     }
 
@@ -77,14 +112,12 @@ export async function POST(req: Request, { params }: RouteContext) {
 
     const { title, description, location, type, status } = body;
 
-    // ---------------------------------------------------------
-    // Make sure the order belongs to the current tenant
-    // ---------------------------------------------------------
-
+    // Confirm the order belongs to this tenant and visitor.
     const order = await prisma.order.findFirst({
       where: {
         id,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
@@ -94,10 +127,6 @@ export async function POST(req: Request, { params }: RouteContext) {
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-
-    // ---------------------------------------------------------
-    // Create tracking event ONLY
-    // ---------------------------------------------------------
 
     const event = await prisma.orderTrackingEvent.create({
       data: {

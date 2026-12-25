@@ -1,21 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
-import { updateProductRating } from "@/lib/calProduct-rating";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { AdminNotificationService } from "@/app/lib/admin/admin-notification-service";
 
 export async function POST(req: Request) {
   try {
     const { rating, title, comment, productId } = await req.json();
-
     const { userId, tenant } = await getAuthPayload();
 
-    // 1. Authentication
-    if (!userId || !tenant) {
+    if (!userId || !tenant?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Validate input
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo session expired" },
+        { status: 401 },
+      );
+    }
+
     if (!productId || typeof productId !== "string") {
       return NextResponse.json(
         { message: "Product is required" },
@@ -23,33 +30,33 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!rating || rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json({ message: "Invalid rating" }, { status: 400 });
     }
 
-    if (!title?.trim()) {
+    if (typeof title !== "string" || !title.trim()) {
       return NextResponse.json(
         { message: "Review title is required" },
         { status: 400 },
       );
     }
 
-    if (!comment?.trim()) {
+    if (typeof comment !== "string" || !comment.trim()) {
       return NextResponse.json(
         { message: "Review comment is required" },
         { status: 400 },
       );
     }
 
-    // 3. Verify that the product exists
-    const product = await prisma.product.findUnique({
+    const product = await prisma.product.findFirst({
       where: {
         id: productId,
+        tenantId: tenant.id,
+        ...(demoMode
+          ? { OR: [{ demoVisitorId }, { demoVisitorId: null }] }
+          : {}),
       },
-      select: {
-        id: true,
-        name: true,
-      },
+      select: { id: true, name: true },
     });
 
     if (!product) {
@@ -59,17 +66,11 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Prevent duplicate review
     const existingReview = await prisma.review.findUnique({
       where: {
-        userId_productId: {
-          userId,
-          productId,
-        },
+        userId_productId: { userId, productId },
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
     if (existingReview) {
@@ -82,25 +83,17 @@ export async function POST(req: Request) {
       );
     }
 
-    // 5. Verify purchase
     const hasPurchased = await prisma.order.findFirst({
       where: {
         userId,
         tenantId: tenant.id,
         paymentStatus: "PAID",
         status: "DELIVERED",
-        items: {
-          some: {
-            productId,
-          },
-        },
+        ...(demoMode ? { demoVisitorId } : {}),
+        items: { some: { productId } },
       },
       include: {
-        user: {
-          select: {
-            id: true,
-          },
-        },
+        user: { select: { id: true } },
       },
     });
 
@@ -113,7 +106,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // 6. Create review
     const review = await prisma.review.create({
       data: {
         rating,
@@ -125,22 +117,18 @@ export async function POST(req: Request) {
         orderId: hasPurchased.id,
         verifiedPurchase: true,
         status: "APPROVED",
+        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
-    // 7. Admin notification
     const user = await prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-      select: {
-        name: true,
-      },
+      where: { id: userId },
+      select: { name: true },
     });
 
     await AdminNotificationService.notify({
       type: "NEW_REVIEW",
-      title: "⭐ New Review",
+      title: "â­ New Review",
       message: `${user?.name ?? "A customer"} left a review for ${product.name}.`,
       link: `/admin/reviews/${review.id}`,
       metadata: {
@@ -152,27 +140,22 @@ export async function POST(req: Request) {
       },
     });
 
-    // 8. Update product rating
-    await updateProductRating(review.productId);
-
-    // 9. Recalculate product rating/count
     const stats = await prisma.review.aggregate({
       where: {
         productId,
         tenantId: tenant.id,
         status: "APPROVED",
+        ...(demoMode ? { demoVisitorId } : {}),
       },
-      _avg: {
-        rating: true,
-      },
-      _count: {
-        _all: true,
-      },
+      _avg: { rating: true },
+      _count: { _all: true },
     });
 
-    await prisma.product.update({
+    await prisma.product.updateMany({
       where: {
         id: productId,
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       data: {
         averageRating: stats._avg?.rating ?? 0,
@@ -180,18 +163,13 @@ export async function POST(req: Request) {
       },
     });
 
-    // 10. Success
     return NextResponse.json(
-      {
-        message: "Review submitted successfully",
-        review,
-      },
+      { message: "Review submitted successfully", review },
       { status: 201 },
     );
   } catch (error: unknown) {
     console.error("CREATE REVIEW ERROR:", error);
 
-    // Handle race-condition duplicate
     if (
       error &&
       typeof error === "object" &&
@@ -199,17 +177,13 @@ export async function POST(req: Request) {
       (error as { code?: string }).code === "P2002"
     ) {
       return NextResponse.json(
-        {
-          message: "You have already reviewed this product.",
-        },
+        { message: "You have already reviewed this product." },
         { status: 409 },
       );
     }
 
     return NextResponse.json(
-      {
-        message: "Error creating review",
-      },
+      { message: "Error creating review" },
       { status: 500 },
     );
   }

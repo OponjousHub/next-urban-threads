@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLoggedInUserId } from "@/lib/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { prisma } from "@/utils/prisma";
 
 type RouteParams = {
@@ -20,6 +21,17 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   if (!userId) {
     return NextResponse.json({ message: "Unauthorized!" }, { status: 401 });
   }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { message: "Demo session expired. Please restart the demo." },
+      { status: 403 },
+    );
+  }
+
   try {
     const { orderId } = await params;
 
@@ -37,6 +49,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       where: {
         id: orderId,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       include: {
         items: {

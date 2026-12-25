@@ -1,6 +1,7 @@
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getLoggedInUserId } from "@/lib/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -13,13 +14,28 @@ export async function GET() {
       { status: 401 },
     );
   }
+
   if (!tenant) {
-    throw new Error("Default tenant not found");
+    return NextResponse.json(
+      { message: "Default tenant not found" },
+      { status: 404 },
+    );
   }
 
   try {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Unauthorized" },
+        { status: 401 },
+      );
+    }
+
     const products = await prisma.product.findMany({
       where: {
+        tenantId: tenant.id,
         deletedAt: null,
       },
       include: {
@@ -28,9 +44,11 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    return Response.json({ products });
+    return NextResponse.json({ products });
   } catch (error) {
-    return Response.json(
+    console.error("FETCH PRODUCTS ERROR:", error);
+
+    return NextResponse.json(
       { message: "Failed to fetch products" },
       { status: 500 },
     );

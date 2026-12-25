@@ -1,14 +1,21 @@
 import { prisma } from "@/utils/prisma";
 import { NextResponse } from "next/server";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 const PAGE_SIZE = 10;
 
 export async function GET(req: Request) {
-  const tenant = await getDefaultTenant();
+  const { tenant } = await requireAdminOrOwner();
 
-  if (!tenant) {
-    throw new Error("Default tenant not found");
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { message: "Demo session expired. Please restart the demo." },
+      { status: 403 },
+    );
   }
 
   const { searchParams } = new URL(req.url);
@@ -16,6 +23,7 @@ export async function GET(req: Request) {
 
   const where = {
     tenantId: tenant.id,
+    ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
   };
 
   const [

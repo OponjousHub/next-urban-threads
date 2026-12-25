@@ -2,25 +2,18 @@
 
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { Prisma } from "@prisma/client";
 
 type CreateCouponData = {
   code: string;
-
   description?: string;
-
   type: "PERCENTAGE" | "FIXED";
-
   value: string | number;
-
   minimumOrderAmount?: string | number | null;
-
   usageLimit?: string | number | null;
-
   startsAt?: string | null;
-
   expiresAt?: string | null;
-
   active?: boolean;
 };
 
@@ -29,6 +22,15 @@ export async function createCoupon(data: CreateCouponData) {
 
   if (!tenant?.id) {
     throw new Error("Tenant not found");
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    throw new Error(
+      "Your demo session is missing or has expired. Please restart the demo.",
+    );
   }
 
   const code = data.code.trim().toUpperCase();
@@ -47,17 +49,39 @@ export async function createCoupon(data: CreateCouponData) {
     throw new Error("Percentage discount cannot exceed 100%.");
   }
 
-  // ---------------------------------------------------------
-  // Unique code
-  // ---------------------------------------------------------
+  const minimumAmount =
+    data.minimumOrderAmount !== undefined &&
+    data.minimumOrderAmount !== null &&
+    data.minimumOrderAmount !== ""
+      ? Number(data.minimumOrderAmount)
+      : null;
+
+  if (
+    minimumAmount !== null &&
+    (!Number.isFinite(minimumAmount) || minimumAmount < 0)
+  ) {
+    throw new Error(
+      "Minimum order amount must be a valid non-negative number.",
+    );
+  }
+
+  const usageLimit =
+    data.usageLimit !== undefined &&
+    data.usageLimit !== null &&
+    data.usageLimit !== ""
+      ? Number(data.usageLimit)
+      : null;
+
+  if (
+    usageLimit !== null &&
+    (!Number.isInteger(usageLimit) || usageLimit <= 0)
+  ) {
+    throw new Error("Usage limit must be a positive whole number.");
+  }
 
   const existingCoupon = await prisma.coupon.findUnique({
-    where: {
-      code,
-    },
-    select: {
-      id: true,
-    },
+    where: { code },
+    select: { id: true },
   });
 
   if (existingCoupon) {
@@ -70,68 +94,34 @@ export async function createCoupon(data: CreateCouponData) {
     const coupon = await prisma.coupon.create({
       data: {
         code,
-
         description: data.description?.trim() || null,
-
         type: data.type,
-
         value,
-
-        minimumAmount:
-          data.minimumOrderAmount !== undefined &&
-          data.minimumOrderAmount !== null &&
-          data.minimumOrderAmount !== ""
-            ? Number(data.minimumOrderAmount)
-            : null,
-
-        usageLimit:
-          data.usageLimit !== undefined &&
-          data.usageLimit !== null &&
-          data.usageLimit !== ""
-            ? Number(data.usageLimit)
-            : null,
-
+        minimumAmount,
+        usageLimit,
         startsAt: data.startsAt ? new Date(data.startsAt) : null,
-
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
-
         active: data.active ?? true,
-
-        tenant: {
-          connect: {
-            id: tenant.id,
-          },
-        },
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
-    // Return ONLY plain serializable values.
     return {
       id: coupon.id,
       code: coupon.code,
       description: coupon.description,
-
       type: coupon.type,
-
       value: Number(coupon.value),
-
       minimumAmount:
         coupon.minimumAmount !== null ? Number(coupon.minimumAmount) : null,
-
       usageLimit: coupon.usageLimit,
-
       usedCount: coupon.usedCount,
-
-      startsAt: coupon.startsAt ? coupon.startsAt.toISOString() : null,
-
-      expiresAt: coupon.expiresAt ? coupon.expiresAt.toISOString() : null,
-
+      startsAt: coupon.startsAt?.toISOString() ?? null,
+      expiresAt: coupon.expiresAt?.toISOString() ?? null,
       active: coupon.active,
-
       tenantId: coupon.tenantId,
-
       createdAt: coupon.createdAt.toISOString(),
-
       updatedAt: coupon.updatedAt.toISOString(),
     };
   } catch (error) {

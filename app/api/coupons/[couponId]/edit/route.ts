@@ -1,23 +1,48 @@
 import { prisma } from "@/utils/prisma";
 import { NextResponse } from "next/server";
-import { getAuthPayload } from "@/lib/server/auth";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
-export async function PATCH(
-  req: Request,
-  {
-    params,
-  }: {
-    params: Promise<{
-      couponId: string;
-    }>;
-  },
-) {
+type RouteContext = {
+  params: Promise<{
+    couponId: string;
+  }>;
+};
+
+export async function PATCH(req: Request, { params }: RouteContext) {
   try {
     const { couponId } = await params;
-    const { tenant } = await getAuthPayload();
+    const { tenant } = await requireAdminOrOwner();
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Your demo session has expired." },
+        { status: 403 },
+      );
+    }
 
     if (!tenant?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    const ownershipFilter = demoMode ? { demoVisitorId: demoVisitorId! } : {};
+
+    const existingCoupon = await prisma.coupon.findFirst({
+      where: {
+        id: couponId,
+        tenantId: tenant.id,
+        ...ownershipFilter,
+      },
+    });
+
+    if (!existingCoupon) {
+      return NextResponse.json(
+        { message: "Coupon not found" },
+        { status: 404 },
+      );
     }
 
     const data = await req.json();
@@ -49,20 +74,6 @@ export async function PATCH(
       );
     }
 
-    const existingCoupon = await prisma.coupon.findFirst({
-      where: {
-        id: couponId,
-        tenantId: tenant.id,
-      },
-    });
-
-    if (!existingCoupon) {
-      return NextResponse.json(
-        { message: "Coupon not found" },
-        { status: 404 },
-      );
-    }
-
     const duplicate = await prisma.coupon.findFirst({
       where: {
         tenantId: tenant.id,
@@ -90,7 +101,10 @@ export async function PATCH(
         ? Number(data.usageLimit)
         : null;
 
-    if (minimumAmount !== null && minimumAmount < 0) {
+    if (
+      minimumAmount !== null &&
+      (!Number.isFinite(minimumAmount) || minimumAmount < 0)
+    ) {
       return NextResponse.json(
         { message: "Minimum order amount cannot be negative" },
         { status: 400 },
@@ -107,9 +121,11 @@ export async function PATCH(
       );
     }
 
-    const coupon = await prisma.coupon.update({
+    const result = await prisma.coupon.updateMany({
       where: {
         id: couponId,
+        tenantId: tenant.id,
+        ...ownershipFilter,
       },
       data: {
         code,
@@ -121,6 +137,21 @@ export async function PATCH(
         startsAt: data.startsAt ? new Date(data.startsAt) : null,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
         active: data.active ?? true,
+      },
+    });
+
+    if (result.count === 0) {
+      return NextResponse.json(
+        { message: "Coupon not found" },
+        { status: 404 },
+      );
+    }
+
+    const coupon = await prisma.coupon.findFirst({
+      where: {
+        id: couponId,
+        tenantId: tenant.id,
+        ...ownershipFilter,
       },
     });
 
@@ -138,43 +169,41 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  req: Request,
-  {
-    params,
-  }: {
-    params: Promise<{
-      couponId: string;
-    }>;
-  },
-) {
+export async function DELETE(_req: Request, { params }: RouteContext) {
   try {
     const { couponId } = await params;
-    const { tenant } = await getAuthPayload();
+    const { tenant } = await requireAdminOrOwner();
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Your demo session has expired." },
+        { status: 403 },
+      );
+    }
 
     if (!tenant?.id) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const coupon = await prisma.coupon.findFirst({
+    const ownershipFilter = demoMode ? { demoVisitorId: demoVisitorId! } : {};
+
+    const result = await prisma.coupon.deleteMany({
       where: {
         id: couponId,
         tenantId: tenant.id,
+        ...ownershipFilter,
       },
     });
 
-    if (!coupon) {
+    if (result.count === 0) {
       return NextResponse.json(
         { message: "Coupon not found" },
         { status: 404 },
       );
     }
-
-    await prisma.coupon.delete({
-      where: {
-        id: couponId,
-      },
-    });
 
     return NextResponse.json({
       success: true,

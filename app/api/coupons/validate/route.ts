@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { Prisma } from "@prisma/client";
+
 import {
   CouponCartItem,
   getCouponCartLines,
@@ -12,6 +14,20 @@ import {
 
 export async function POST(req: Request) {
   try {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = await getDemoVisitorId();
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        {
+          valid: false,
+          message:
+            "Your demo session has expired. Please start a new demo session.",
+        },
+        { status: 403 },
+      );
+    }
+
     const body = await req.json();
 
     const code = String(body.code ?? "")
@@ -60,11 +76,18 @@ export async function POST(req: Request) {
 
     const lines = await getCouponCartLines(tenant.id, items);
 
-    const allIds = [...appliedCouponIds, code];
-
     const coupons = await prisma.coupon.findMany({
       where: {
         tenantId: tenant.id,
+        ...(demoMode
+          ? {
+              AND: [
+                {
+                  OR: [{ demoVisitorId: null }, { demoVisitorId }],
+                },
+              ],
+            }
+          : {}),
         OR: [
           {
             id: {
@@ -86,13 +109,12 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           valid: false,
-          message: "Coupon not found.",
+          message: "Coupon not found or unavailable.",
         },
         { status: 404 },
       );
     }
 
-    // Prevent applying the same coupon twice.
     if (appliedCouponIds.includes(candidateCoupon.id)) {
       return NextResponse.json(
         {
@@ -103,7 +125,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Rebuild the exact current stack.
     const stackIds = [...appliedCouponIds, candidateCoupon.id];
 
     if (new Set(stackIds).size !== stackIds.length) {
@@ -148,20 +169,13 @@ export async function POST(req: Request) {
       new Prisma.Decimal(0),
     );
 
-    const serializedCandidate = serializeCoupon(candidateCoupon);
-
     return NextResponse.json({
       valid: true,
-
-      coupon: serializedCandidate,
-
+      coupon: serializeCoupon(candidateCoupon),
       totalDiscount: totalDiscount.toNumber(),
-
       discounts: calculations.map((calculation) => ({
         couponId: calculation.couponId,
-
         code: calculation.code,
-
         discountAmount: calculation.discountAmount.toNumber(),
       })),
     });

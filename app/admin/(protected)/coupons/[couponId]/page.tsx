@@ -1,9 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/utils/prisma";
 import CouponDetail from "@/components/coupons/coupon-detail";
 import { getAuthPayload } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
-import { redirect } from "next/navigation";
 
 type Props = {
   params: Promise<{
@@ -13,9 +13,8 @@ type Props = {
 
 export default async function CouponDetailPage({ params }: Props) {
   const { couponId } = await params;
-  const { tenant } = await getAuthPayload();
 
-  const { userId, role } = await getAuthPayload();
+  const { tenant, userId, role } = await getAuthPayload();
 
   if (!userId) {
     redirect("/login");
@@ -25,11 +24,23 @@ export default async function CouponDetailPage({ params }: Props) {
     redirect("/");
   }
 
+  if (!tenant?.id) {
+    notFound();
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = await getDemoVisitorId();
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
   const [coupon, user] = await Promise.all([
     prisma.coupon.findFirst({
       where: {
         id: couponId,
-        tenantId: tenant?.id,
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
       include: {
         orderCoupons: {
@@ -132,19 +143,18 @@ export default async function CouponDetailPage({ params }: Props) {
     }),
   };
 
-  const safeAverageOrderValue = Number(averageOrderValue);
-
   return (
     <>
       <AdminHeaderUI
         title="Coupons details"
-        subtitle=" View coupon details"
+        subtitle="View coupon details"
         admin={admin}
       />
+
       <CouponDetail
         coupon={safeCoupon}
         revenueGenerated={revenueGenerated}
-        avgOrderValue={safeAverageOrderValue}
+        avgOrderValue={Number(averageOrderValue)}
         totalDiscount={totalDiscount}
         basePath="/admin/coupons"
       />

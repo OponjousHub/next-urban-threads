@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { getLoggedInUserId } from "@/lib/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { ContactSupportEmail } from "@/app/lib/email/template/contact-support";
 import { sendEmail } from "@/app/lib/email/sendEmail";
 import { detectSupportIntent } from "@/app/admin/(protected)/support/message-priority-detector";
@@ -11,10 +12,7 @@ export async function POST(req: Request) {
   const tenant = await getDefaultTenant();
   const userId = await getLoggedInUserId();
 
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!userId) {
+  if (!tenant || !userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -25,44 +23,47 @@ export async function POST(req: Request) {
     );
   }
 
-  function autoTag(message: string) {
-    const text = message.toLowerCase();
-
-    if (text.includes("refund")) return "REFUND";
-    if (text.includes("order")) return "ORDER";
-    if (text.includes("bug") || text.includes("error")) return "BUG";
-
-    return "GENERAL";
-  }
-
   try {
-    const body = await req.json();
-    const { name, email, message } = body;
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
-    if (!name || !email || !message) {
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { error: "Demo session expired" },
+        { status: 401 },
+      );
+    }
+
+    const { name, email, message } = await req.json();
+
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof message !== "string" ||
+      !message.trim()
+    ) {
       return NextResponse.json(
         { error: "All fields are required" },
         { status: 400 },
       );
     }
-    // const tag = autoTag(message);
+
     const { priority, tag } = detectSupportIntent(message);
 
-    // ✅ Save to DB
     const contact = await prisma.contact.create({
       data: {
-        name,
-        email,
-        message,
+        name: name.trim(),
+        email: email.trim(),
+        message: message.trim(),
         priority,
         tag,
-        tenant: {
-          connect: { id: tenant.id },
-        },
+        tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
-    // ✅ FIXED: correct function call (object param)
     const template = await ContactSupportEmail({
       name: contact.name,
       email: contact.email,
@@ -74,7 +75,6 @@ export async function POST(req: Request) {
       where: { id: userId },
     });
 
-    // ✅ Send to ADMIN (NOT customer)
     await sendEmail({
       to: tenant.email,
       subject: template.subject,
@@ -82,10 +82,9 @@ export async function POST(req: Request) {
       category: "support",
     });
 
-    // Send admin notification
     await AdminNotificationService.notify({
       type: "NEW_SUPPORT_TICKET",
-      title: "💬 New Support Message",
+      title: "ðŸ’¬ New Support Message",
       message: `${contact.name} sent a new support message.`,
       link: "/admin/support",
       metadata: {

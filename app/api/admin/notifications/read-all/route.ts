@@ -4,11 +4,12 @@ import { requireAdminOrOwner } from "@/lib/server/auth";
 
 export async function POST() {
   try {
-    const { tenant } = await requireAdminOrOwner();
+    const { tenant, user } = await requireAdminOrOwner();
 
     const result = await prisma.adminNotification.updateMany({
       where: {
         tenantId: tenant.id,
+        adminId: user.id,
         isRead: false,
       },
       data: {

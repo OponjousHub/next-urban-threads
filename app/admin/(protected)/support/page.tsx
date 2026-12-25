@@ -5,6 +5,7 @@ import SupportPageClient from "@/components/admin/support/supportPage-client";
 import AdminHeaderUI from "@/components/admin/adminHeaderUI";
 import { getAuthPayload } from "@/lib/server/auth";
 import { redirect } from "next/navigation";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export default async function SupportPage({
   searchParams,
@@ -29,6 +30,18 @@ export default async function SupportPage({
 
   if (!tenant) return <div>No tenant found</div>;
 
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    redirect("/");
+  }
+
+  const contactScope = {
+    tenantId: tenant.id,
+    ...(demoMode ? { demoVisitorId } : {}),
+  };
+
   const params = await searchParams;
 
   const statusParam = params.status?.toUpperCase();
@@ -44,25 +57,25 @@ export default async function SupportPage({
     await Promise.all([
       prisma.contact.count({
         where: {
-          tenantId: tenant.id,
+          ...contactScope,
           status: ContactStatus.UNREAD,
         },
       }),
 
       prisma.contact.count({
         where: {
-          tenantId: tenant.id,
+          ...contactScope,
           priority: "HIGH",
         },
       }),
 
       prisma.contact.count({
-        where: { tenantId: tenant.id },
+        where: contactScope,
       }),
 
       prisma.contact.count({
         where: {
-          tenantId: tenant.id,
+          ...contactScope,
           status: "RESOLVED",
         },
       }),
@@ -80,7 +93,7 @@ export default async function SupportPage({
     ]);
 
   const whereClause: any = {
-    tenantId: tenant.id,
+    ...contactScope,
   };
 
   if (statusParam) {

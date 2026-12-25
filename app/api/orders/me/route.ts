@@ -4,9 +4,19 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getLoggedInUserId } from "@/lib/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function GET() {
   const userId = await getLoggedInUserId();
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = await getDemoVisitorId();
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { message: "Demo visitor session is missing or expired" },
+      { status: 403 },
+    );
+  }
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
   const tenant = await getDefaultTenant();
@@ -25,7 +35,11 @@ export async function GET() {
   }
 
   const order = await prisma.order.findMany({
-    where: { userId: userId, tenantId: tenant.id },
+    where: {
+      userId,
+      tenantId: tenant.id,
+      ...(demoMode ? { demoVisitorId } : {}),
+    },
     include: { items: { include: { product: true } } },
     orderBy: { createdAt: "desc" },
   });

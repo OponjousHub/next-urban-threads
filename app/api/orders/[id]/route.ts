@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/utils/prisma";
 import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 function getTrackingDetails(status: OrderStatus) {
   switch (status) {
@@ -73,6 +74,16 @@ export async function PATCH(
     );
   }
 
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { error: "Demo session expired. Please restart the demo." },
+      { status: 403 },
+    );
+  }
+
   try {
     const body = await req.json();
 
@@ -114,6 +125,7 @@ export async function PATCH(
       where: {
         id: param.id,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
       select: {
         id: true,
@@ -139,11 +151,6 @@ export async function PATCH(
      */
 
     if (status && status !== existingOrder.status) {
-      /*
-       * FULFILLMENT PAYMENT PROTECTION
-       *
-       * No unpaid order may enter the fulfillment process.
-       */
       const fulfillmentStatuses: OrderStatus[] = [
         OrderStatus.PROCESSING,
         OrderStatus.SHIPPED,
@@ -164,14 +171,8 @@ export async function PATCH(
         );
       }
 
-      /*
-       * DELIVERED
-       *
-       * Only a paid order can be delivered.
-       * It must also already be PROCESSING or SHIPPED.
-       */
       if (status === OrderStatus.DELIVERED) {
-        if (existingOrder.paymentStatus !== "PAID") {
+        if (existingOrder.paymentStatus !== PaymentStatus.PAID) {
           return NextResponse.json(
             {
               error:
@@ -196,13 +197,7 @@ export async function PATCH(
         }
       }
 
-      /*
-       * CANCELLED
-       *
-       * An order should not be cancelled after shipment or delivery.
-       */
       if (status === OrderStatus.CANCELLED) {
-        // Paid orders can only be cancelled after the refund succeeds.
         if (
           existingOrder.paymentStatus === PaymentStatus.PAID &&
           (existingOrder.refundStatus !== RefundStatus.REFUNDED ||
@@ -240,9 +235,6 @@ export async function PATCH(
         }
       }
 
-      /*
-       * Prevent changing the status of a delivered order.
-       */
       if (existingOrder.status === OrderStatus.DELIVERED) {
         return NextResponse.json(
           {
@@ -252,9 +244,6 @@ export async function PATCH(
         );
       }
 
-      /*
-       * Prevent changing the status of a cancelled order.
-       */
       if (existingOrder.status === OrderStatus.CANCELLED) {
         return NextResponse.json(
           {
@@ -272,15 +261,6 @@ export async function PATCH(
         status,
       };
 
-      // ---------------------------------------------------------
-      // IMPORTANT:
-      // Atomically update the order only if its status is still
-      // the status we originally read.
-      //
-      // This prevents multiple concurrent PATCH requests from
-      // creating multiple tracking events for the same transition.
-      // ---------------------------------------------------------
-
       let updated;
 
       if (status && status !== existingOrder.status) {
@@ -288,6 +268,7 @@ export async function PATCH(
           where: {
             id: existingOrder.id,
             tenantId: tenant.id,
+            ...(demoMode ? { demoVisitorId } : {}),
             status: existingOrder.status,
             paymentStatus: existingOrder.paymentStatus,
             refundStatus: existingOrder.refundStatus,
@@ -295,15 +276,15 @@ export async function PATCH(
           data: updateData,
         });
 
-        // Another request changed the order, payment, or refund state.
         if (statusUpdate.count === 0) {
           return null;
         }
 
-        // This request successfully performed the status transition.
-        updated = await tx.order.findUnique({
+        updated = await tx.order.findFirst({
           where: {
             id: existingOrder.id,
+            tenantId: tenant.id,
+            ...(demoMode ? { demoVisitorId } : {}),
           },
         });
 
@@ -324,13 +305,30 @@ export async function PATCH(
           },
         });
       } else {
-        // Payment-only update, or no actual status transition.
-        updated = await tx.order.update({
+        const statusUpdate = await tx.order.updateMany({
           where: {
             id: existingOrder.id,
+            tenantId: tenant.id,
+            ...(demoMode ? { demoVisitorId } : {}),
           },
           data: updateData,
         });
+
+        if (statusUpdate.count === 0) {
+          return null;
+        }
+
+        updated = await tx.order.findFirst({
+          where: {
+            id: existingOrder.id,
+            tenantId: tenant.id,
+            ...(demoMode ? { demoVisitorId } : {}),
+          },
+        });
+
+        if (!updated) {
+          throw new Error("Updated order could not be found");
+        }
       }
 
       return updated;

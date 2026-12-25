@@ -261,7 +261,7 @@ const HeaderClient = ({
                 href="/admin/administrator"
                 className="hover:text-[var(--color-primary)] transition"
               >
-                Demo Admin
+                Admin
               </Link>
             )}
           </nav>

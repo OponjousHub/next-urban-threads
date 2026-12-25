@@ -5,6 +5,7 @@ import { PaystackProvider } from "@/app/lib/payments/paystack";
 import { FlutterwaveProvider } from "@/app/lib/payments/flutterwave";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import { PaymentStatus, OrderStatus } from "@prisma/client";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { finalizePayment } from "@/app/lib/payments/finalize-payment";
 import {
   isPendingPaymentExpired,
@@ -22,6 +23,16 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   if (!tenant) {
     throw new Error("Default tenant not found");
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { message: "Demo session expired. Please restart the demo." },
+      { status: 403 },
+    );
   }
 
   const body = await req.json().catch(() => ({}));
@@ -49,6 +60,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         id: orderId,
         userId,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId } : {}),
       },
 
       include: {

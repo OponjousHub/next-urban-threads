@@ -4,6 +4,7 @@ import { getActivities } from "@/lib/analytics/getActivities";
 import { getLowStockProducts } from "@/lib/data/products";
 import { OrderStatus, PaymentStatus } from "@prisma/client";
 import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function GET() {
   try {
@@ -13,6 +14,16 @@ export async function GET() {
       return NextResponse.json(
         { message: "Default tenant not found" },
         { status: 404 },
+      );
+    }
+
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
+      return NextResponse.json(
+        { message: "Demo session expired. Please restart the demo." },
+        { status: 403 },
       );
     }
 
@@ -26,6 +37,7 @@ export async function GET() {
      */
     const revenueOrderFilter = {
       tenantId: tenant.id,
+      ...(demoMode ? { demoVisitorId } : {}),
       paymentStatus: PaymentStatus.PAID,
       status: {
         in: [
@@ -93,6 +105,7 @@ export async function GET() {
         where: {
           tenantId: tenant.id,
           status: "REFUNDED",
+          ...(demoMode ? { order: { is: { demoVisitorId } } } : {}),
         },
         select: {
           id: true,
@@ -121,6 +134,11 @@ export async function GET() {
         where: {
           tenantId: tenant.id,
           role: "USER",
+          ...(demoMode
+            ? {
+                OR: [{ demoVisitorId: null }, { demoVisitorId }],
+              }
+            : {}),
         },
       }),
 
@@ -131,6 +149,11 @@ export async function GET() {
         where: {
           tenantId: tenant.id,
           role: "USER",
+          ...(demoMode
+            ? {
+                OR: [{ demoVisitorId: null }, { demoVisitorId }],
+              }
+            : {}),
           createdAt: {
             gte: startOfToday,
           },
@@ -214,6 +237,7 @@ export async function GET() {
         by: ["status"],
         where: {
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
         },
         _count: {
           id: true,

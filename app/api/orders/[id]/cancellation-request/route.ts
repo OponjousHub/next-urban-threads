@@ -1,6 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { OrderStatus, PaymentStatus, RefundStatus } from "@prisma/client";
-
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 import { prisma } from "@/utils/prisma";
 import { requireAdminOrOwner } from "@/lib/server/auth";
 import { sendEmail } from "@/app/lib/email/sendEmail";
@@ -22,6 +22,16 @@ export async function POST(
     return NextResponse.json(
       { error: message },
       { status: message === "Forbidden" ? 403 : 401 },
+    );
+  }
+
+  const demoMode = process.env.DEMO_MODE === "true";
+  const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+  if (demoMode && !demoVisitorId) {
+    return NextResponse.json(
+      { error: "Demo session expired. Please restart the demo." },
+      { status: 403 },
     );
   }
 
@@ -49,6 +59,7 @@ export async function POST(
         where: {
           id,
           tenantId: tenant.id,
+          ...(demoMode ? { demoVisitorId } : {}),
         },
         select: {
           id: true,
