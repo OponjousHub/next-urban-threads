@@ -7,6 +7,7 @@ import { FiLoader } from "react-icons/fi";
 import { StatusBadge } from "@/lib/status-badge";
 import ConfirmationModal from "../modals/ConfirmationModal";
 import { FaArrowLeft } from "react-icons/fa";
+import { appToast } from "@/utils/appToast";
 
 type Props = {
   mode?: "create" | "edit";
@@ -35,19 +36,38 @@ export default function CouponDetail({
       setLoading(true);
       setToggling(true);
 
-      await fetch(`/api/coupons/${coupon.id}/toggle`, {
+      const response = await fetch(`/api/coupons/${coupon.id}/toggle`, {
         method: "PATCH",
-
         headers: {
           "Content-Type": "application/json",
         },
-
         body: JSON.stringify({
           active: !coupon.active,
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data.message ||
+            data.error ||
+            "You can only manage coupons created during your own demo session.",
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || "Could not update coupon",
+        );
+      }
+
+      appToast.success("Success", "Coupon status updated successfully.");
       router.refresh();
+    } catch (error: any) {
+      appToast.error("Failed", error.message || "Could not update coupon");
     } finally {
       setLoading(false);
       setToggling(false);
@@ -58,11 +78,34 @@ export default function CouponDetail({
     try {
       setDeleting(true);
 
-      await fetch(`/api/coupons/${coupon.id}/edit`, {
+      const response = await fetch(`/api/coupons/${coupon.id}/edit`, {
         method: "DELETE",
       });
 
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 403) {
+        setShowDeleteModal(false);
+        appToast.warning(
+          "Not allowed",
+          data.message ||
+            data.error ||
+            "You can only manage coupons created during your own demo session.",
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || "Could not delete coupon",
+        );
+      }
+
+      appToast.success("Success", "Coupon deleted successfully.");
       router.push(basePath);
+      router.refresh();
+    } catch (error: any) {
+      appToast.error("Failed", error.message || "Could not delete coupon");
     } finally {
       setDeleting(false);
     }

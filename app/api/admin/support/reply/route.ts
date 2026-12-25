@@ -31,11 +31,27 @@ export async function POST(req: Request) {
       where: {
         id,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
-    if (!contact || contact.email !== email) {
+    if (!contact) {
+      return NextResponse.json(
+        { error: "Support message not found" },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && contact.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only reply to messages created during your own demo session.",
+        },
+        { status: 403 },
+      );
+    }
+
+    if (contact.email !== email) {
       return NextResponse.json(
         { error: "Support message not found" },
         { status: 404 },

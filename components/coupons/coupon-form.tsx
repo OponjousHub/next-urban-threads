@@ -85,8 +85,20 @@ export default function CouponForm({
 
         const data = await response.json();
 
+        if (response.status === 403) {
+          appToast.warning(
+            "Not allowed",
+            data.message ||
+              data.error ||
+              "You can only manage coupons created during your own demo session.",
+          );
+          return;
+        }
+
         if (!response.ok) {
-          throw new Error(data.message || "Could not update coupon");
+          throw new Error(
+            data.message || data.error || "Could not update coupon",
+          );
         }
       } else {
         await createCoupon({

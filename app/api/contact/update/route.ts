@@ -34,12 +34,21 @@ export async function POST(req: Request) {
       where: {
         id,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId } : {}),
       },
     });
 
     if (!contact) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    if (demoMode && contact.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          error:
+            "You can only manage messages created during your own demo session.",
+        },
+        { status: 403 },
+      );
     }
 
     const updateData =

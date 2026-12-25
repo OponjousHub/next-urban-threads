@@ -40,7 +40,6 @@ export default async function CouponDetailPage({ params }: Props) {
       where: {
         id: couponId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
       include: {
         orderCoupons: {

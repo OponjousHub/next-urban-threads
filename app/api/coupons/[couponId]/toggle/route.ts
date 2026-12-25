@@ -14,18 +14,42 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     const { couponId } = await params;
     const { tenant } = await requireAdminOrOwner();
 
+    if (!tenant?.id) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const demoMode = process.env.DEMO_MODE === "true";
-    const demoVisitorId = await getDemoVisitorId();
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
 
     if (demoMode && !demoVisitorId) {
       return NextResponse.json(
         { message: "Your demo session has expired." },
-        { status: 403 },
+        { status: 401 },
       );
     }
 
-    if (!tenant?.id) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const existingCoupon = await prisma.coupon.findFirst({
+      where: {
+        id: couponId,
+        tenantId: tenant.id,
+      },
+    });
+
+    if (!existingCoupon) {
+      return NextResponse.json(
+        { message: "Coupon not found." },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && existingCoupon.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json(
+        {
+          message:
+            "You can only manage coupons created during your own demo session.",
+        },
+        { status: 403 },
+      );
     }
 
     const body = await req.json();
@@ -37,11 +61,13 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       );
     }
 
+    const ownershipFilter = demoMode ? { demoVisitorId: demoVisitorId! } : {};
+
     const result = await prisma.coupon.updateMany({
       where: {
         id: couponId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
+        ...ownershipFilter,
       },
       data: {
         active: body.active,
@@ -50,7 +76,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     if (result.count === 0) {
       return NextResponse.json(
-        { message: "Coupon not found." },
+        { message: "Coupon could not be updated." },
         { status: 404 },
       );
     }
@@ -59,7 +85,6 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       where: {
         id: couponId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
     });
 

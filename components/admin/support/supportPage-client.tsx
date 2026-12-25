@@ -86,17 +86,24 @@ export default function SupportPageClient({
 
       const data = await response.json();
 
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data.error ||
+            "You can only manage messages created during your own demo session.",
+        );
+        return;
+      }
+
       if (!response.ok) {
-        throw new Error(data.error || "Failed to send reply");
+        appToast.error("Error", data.error || "Failed to send reply");
+        return;
       }
 
       setReply("");
-      appToast.success("Success", "Reply sent ✅");
-    } catch (err) {
-      appToast.error(
-        "Error",
-        err instanceof Error ? err.message : "Failed to send reply",
-      );
+      appToast.success("Success", "Reply sent.");
+    } catch {
+      appToast.error("Error", "Failed to send reply");
     } finally {
       setSending(false);
     }
@@ -163,28 +170,57 @@ export default function SupportPageClient({
               <div
                 key={msg.id}
                 onClick={async () => {
-                  setSelected({
-                    ...msg,
-                    status: "READ",
-                  });
-
-                  setLocalMessages((prev) =>
-                    prev.map((m) =>
-                      m.id === msg.id ? { ...m, status: "READ" } : m,
-                    ),
-                  );
+                  setSelected(msg);
 
                   if (msg.status === "UNREAD") {
-                    await fetch("/api/contact/update", {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: JSON.stringify({
-                        id: msg.id,
-                        status: "READ",
-                      }),
-                    });
+                    try {
+                      const response = await fetch("/api/contact/update", {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                          id: msg.id,
+                          status: "READ",
+                        }),
+                      });
+
+                      const data = await response.json();
+
+                      if (response.status === 403) {
+                        appToast.warning(
+                          "Not allowed",
+                          data.error ||
+                            "You can only manage messages created during your own demo session.",
+                        );
+                        return;
+                      }
+
+                      if (!response.ok) {
+                        appToast.error(
+                          "Error",
+                          data.error || "Failed to mark message as read.",
+                        );
+                        return;
+                      }
+
+                      setLocalMessages((prev) =>
+                        prev.map((m) =>
+                          m.id === msg.id ? { ...m, status: "READ" } : m,
+                        ),
+                      );
+
+                      setSelected((prev) =>
+                        prev?.id === msg.id
+                          ? { ...prev, status: "READ" }
+                          : prev,
+                      );
+                    } catch {
+                      appToast.error(
+                        "Error",
+                        "Failed to mark message as read.",
+                      );
+                    }
                   }
                 }}
                 className={`border rounded-xl p-3 cursor-pointer transition

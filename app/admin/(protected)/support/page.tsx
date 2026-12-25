@@ -39,7 +39,6 @@ export default async function SupportPage({
 
   const contactScope = {
     tenantId: tenant.id,
-    ...(demoMode ? { demoVisitorId } : {}),
   };
 
   const params = await searchParams;

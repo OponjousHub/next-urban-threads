@@ -39,7 +39,6 @@ export default async function EditCouponPage({ params }: Props) {
       where: {
         id: couponId,
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
     }),
 

@@ -32,7 +32,6 @@ export default async function AdminCouponsPage() {
     prisma.coupon.findMany({
       where: {
         tenantId: tenant.id,
-        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
       orderBy: {
         createdAt: "desc",
