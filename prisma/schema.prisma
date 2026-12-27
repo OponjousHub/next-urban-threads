@@ -313,6 +313,7 @@ model Tenant {
   coupon                    Coupon[]
   tenant                    FAQ[]
   newsletter                Newsletter[]
+  demoGeneralSettings       DemoGeneralSettings[]
   orders                    Order[]
   products                  Product[]
   review                    Review[]
@@ -802,10 +803,10 @@ model CancellationRequest {
 }
 
 model DemoVisitor {
-  id                 String              @id @default(cuid())
-  tokenHash          String              @unique
-  createdAt          DateTime            @default(now())
-  lastSeenAt         DateTime            @default(now())
+  id                 String                @id @default(cuid())
+  tokenHash          String                @unique
+  createdAt          DateTime              @default(now())
+  lastSeenAt         DateTime              @default(now())
   expiresAt          DateTime
   users              User[]
   products           Product[]
@@ -823,8 +824,37 @@ model DemoVisitor {
   shippingZones      ShippingZone[]
   shippingMethods    ShippingMethod[]
   shippingRates      ShippingRate[]
+  generalSettings    DemoGeneralSettings[]
 
   @@index([expiresAt])
+}
+
+model DemoGeneralSettings {
+  id            String @id @default(cuid())
+  tenantId      String
+  demoVisitorId String
+
+  name            String
+  email           String?
+  country         String
+  currency        currencyEnum
+  logo            String?
+  primaryColor    String?
+  timezone        String
+  businessAddress String?
+  heroTitle       String?
+  heroSubtitle    String?
+  heroCTA         String?
+  heroImage       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  demoVisitor DemoVisitor @relation(fields: [demoVisitorId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, demoVisitorId])
+  @@index([demoVisitorId])
 }
 
 enum Priority {

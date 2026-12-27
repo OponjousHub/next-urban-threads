@@ -1,11 +1,18 @@
 import HeaderClient from "./headerClient";
 import { getOptionalAuthPayload } from "@/lib/server/auth";
 import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { getEffectiveTenant } from "@/lib/tenant/getEffectiveTenant";
 import { prisma } from "@/utils/prisma";
 import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export default async function Header() {
-  const tenant = await getDefaultTenant();
+  const baseTenant = await getDefaultTenant();
+
+  if (!baseTenant) {
+    throw new Error("Tenant not found");
+  }
+
+  const tenant = await getEffectiveTenant(baseTenant);
 
   const isDemoMode = process.env.DEMO_MODE === "true";
   const demoVisitorId = isDemoMode ? await getDemoVisitorId() : null;
@@ -24,10 +31,6 @@ export default async function Header() {
       : null;
 
   const showDemoAdminLink = isDemoMode && !existingDemoOwner;
-
-  if (!tenant) {
-    throw new Error("Tenant not found");
-  }
 
   const { role } = await getOptionalAuthPayload();
 

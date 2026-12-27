@@ -140,22 +140,44 @@ export default function GeneralSettings() {
         body: JSON.stringify(data),
       });
 
+      const responseData = await res.json().catch(() => ({}));
+
+      if (res.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          responseData.message ||
+            "You can only modify General Settings belonging to your own demo session.",
+        );
+        return;
+      }
+
+      if (res.status === 401) {
+        appToast.warning(
+          "Session expired",
+          responseData.message ||
+            "Your demo session has expired. Please restart the demo.",
+        );
+        return;
+      }
+
       if (!res.ok) {
-        throw new Error("Failed to update settings");
+        throw new Error(responseData.message || "Failed to update settings");
       }
 
       updatePrimaryColor(data.primaryColor || "#6366f1");
+
       appToast.success("Update settings", "Settings updated successfully");
 
-      /*
-       * Keep the saved values as the new clean form state.
-       * This also makes isDirty become false after a successful save.
-       */
       reset(data);
     } catch (error) {
       console.error("Failed to update settings:", error);
 
-      appToast.error("Error", "Failed to update store information!");
+      appToast.error(
+        "Error",
+        error instanceof Error
+          ? error.message
+          : "Failed to update store information!",
+      );
     } finally {
       setLoading(false);
     }

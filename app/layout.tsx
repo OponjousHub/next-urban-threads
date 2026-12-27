@@ -5,9 +5,9 @@ import { CartContextProvider } from "@/store/cart-context";
 import { ProductContextProvider } from "@/store/products-context";
 import { TenantProvider } from "@/store/tenant-provider-context";
 import DemoVisitorInitializer from "@/components/demo/demo-visitor-initializer";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
 import StorefrontSessionTracker from "@/components/analytics/storefront-session-tracker";
 import { getTenant } from "../lib/tenant/getTenant";
+import { getEffectiveTenant } from "@/lib/tenant/getEffectiveTenant";
 import DemoBanner from "@/components/demo/demo-banner";
 
 import { Toaster } from "sonner";
@@ -25,10 +25,11 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  const storeInfo = await getDefaultTenant();
+  const baseTenant = await getTenant();
+  const tenant = await getEffectiveTenant(baseTenant);
 
   return {
-    title: storeInfo?.name || "Online Store",
+    title: tenant.name || "Online Store",
     description:
       "Discover quality products and enjoy a seamless shopping experience.",
   };
@@ -39,10 +40,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const storeInfo = await getDefaultTenant();
+  const baseTenant = await getTenant();
+  const tenant = await getEffectiveTenant(baseTenant);
 
-  const primaryColor = storeInfo?.primaryColor || "#6366f1";
-  const tenant = await getTenant();
+  const primaryColor = tenant.primaryColor || "#6366f1";
 
   const primaryDark = darkenColor(primaryColor, 20);
   const primaryLight = lightenColor(primaryColor, 20);
@@ -70,10 +71,6 @@ export default async function RootLayout({
               <DemoVisitorInitializer />
               <StorefrontSessionTracker />
 
-              {/*
-                Storefront pages have their own Header and Footer.
-                Admin pages should use the admin layout instead.
-              */}
               <DemoBanner />
 
               <div className="flex min-h-screen flex-col">
