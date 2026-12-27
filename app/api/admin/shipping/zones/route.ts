@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!tenant) {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        {
-          message: "Tenant not found",
-        },
-        {
-          status: 404,
-        },
+        { message: "Your demo session has expired. Please restart the demo." },
+        { status: 401 },
       );
     }
 
@@ -23,16 +23,11 @@ export async function POST(req: Request) {
 
     if (!name?.trim()) {
       return NextResponse.json(
-        {
-          message: "Zone name is required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Zone name is required." },
+        { status: 400 },
       );
     }
 
-    // Prevent duplicate zone names
     const existing = await prisma.shippingZone.findFirst({
       where: {
         tenantId: tenant.id,
@@ -45,18 +40,15 @@ export async function POST(req: Request) {
 
     if (existing) {
       return NextResponse.json(
-        {
-          message: "A shipping zone with this name already exists.",
-        },
-        {
-          status: 409,
-        },
+        { message: "A shipping zone with this name already exists." },
+        { status: 409 },
       );
     }
 
     const zone = await prisma.shippingZone.create({
       data: {
         tenantId: tenant.id,
+        demoVisitorId: demoMode ? demoVisitorId : null,
         name: name.trim(),
         country,
         states,
@@ -65,19 +57,24 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json(zone, {
-      status: 201,
-    });
+    return NextResponse.json(zone, { status: 201 });
   } catch (error) {
     console.error("[CREATE_SHIPPING_ZONE]", error);
 
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error instanceof Error && error.message === "Forbidden") {
+      return NextResponse.json(
+        { message: "You do not have permission to manage shipping zones." },
+        { status: 403 },
+      );
+    }
+
     return NextResponse.json(
-      {
-        message: "Failed to create shipping zone.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to create shipping zone." },
+      { status: 500 },
     );
   }
 }

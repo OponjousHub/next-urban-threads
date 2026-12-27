@@ -81,6 +81,16 @@ export default function ShippingZoneForm({ initialData }: Props) {
       if (!response.ok) {
         const data = await response.json();
 
+        if (response.status === 403) {
+          const message =
+            data.message ||
+            "You can only manage records created during your own demo session.";
+
+          setError(message);
+          appToast.warning("Not allowed", message);
+          return;
+        }
+
         throw new Error(data.message ?? "Unable to save shipping zone.");
       }
 

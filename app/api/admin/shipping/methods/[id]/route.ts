@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 type RouteContext = {
   params: Promise<{
@@ -8,26 +9,42 @@ type RouteContext = {
   }>;
 };
 
+const OWNERSHIP_ERROR =
+  "You can only manage records created during your own demo session.";
+
+function handleAuthError(error: unknown) {
+  if (error instanceof Error && error.message === "Unauthorized") {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+
+  if (error instanceof Error && error.message === "Forbidden") {
+    return NextResponse.json(
+      { message: "You do not have permission to manage shipping methods." },
+      { status: 403 },
+    );
+  }
+
+  return null;
+}
+
 /**
  * UPDATE SHIPPING METHOD
  */
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!tenant) {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        {
-          message: "Tenant not found",
-        },
-        {
-          status: 404,
-        },
+        { message: "Your demo session has expired. Please restart the demo." },
+        { status: 401 },
       );
     }
 
     const { id } = await params;
-
     const body = await req.json();
 
     const {
@@ -41,27 +58,36 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     if (!zoneId) {
       return NextResponse.json(
-        {
-          message: "Shipping zone is required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Shipping zone is required." },
+        { status: 400 },
       );
     }
 
     if (!name?.trim()) {
       return NextResponse.json(
-        {
-          message: "Method name is required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Method name is required." },
+        { status: 400 },
       );
     }
 
-    // Verify zone belongs to this tenant
+    const method = await prisma.shippingMethod.findFirst({
+      where: {
+        id,
+        tenantId: tenant.id,
+      },
+    });
+
+    if (!method) {
+      return NextResponse.json(
+        { message: "Shipping method not found." },
+        { status: 404 },
+      );
+    }
+
+    if (demoMode && method.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json({ message: OWNERSHIP_ERROR }, { status: 403 });
+    }
+
     const zone = await prisma.shippingZone.findFirst({
       where: {
         id: zoneId,
@@ -71,23 +97,16 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     if (!zone) {
       return NextResponse.json(
-        {
-          message: "Shipping zone not found.",
-        },
-        {
-          status: 404,
-        },
+        { message: "Shipping zone not found." },
+        { status: 404 },
       );
     }
 
-    // Prevent duplicate names inside the same zone
     const existing = await prisma.shippingMethod.findFirst({
       where: {
         tenantId: tenant.id,
         zoneId,
-        id: {
-          not: id,
-        },
+        id: { not: id },
         name: {
           equals: name.trim(),
           mode: "insensitive",
@@ -101,16 +120,15 @@ export async function PATCH(req: Request, { params }: RouteContext) {
           message:
             "Another shipping method with this name already exists in this zone.",
         },
-        {
-          status: 409,
-        },
+        { status: 409 },
       );
     }
 
-    const method = await prisma.shippingMethod.update({
+    const result = await prisma.shippingMethod.updateMany({
       where: {
         id,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
       data: {
         zoneId,
@@ -122,17 +140,27 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       },
     });
 
-    return NextResponse.json(method);
+    if (result.count === 0) {
+      return NextResponse.json({ message: OWNERSHIP_ERROR }, { status: 403 });
+    }
+
+    const updatedMethod = await prisma.shippingMethod.findFirst({
+      where: {
+        id,
+        tenantId: tenant.id,
+      },
+    });
+
+    return NextResponse.json(updatedMethod);
   } catch (error) {
     console.error("[UPDATE_SHIPPING_METHOD]", error);
 
+    const authResponse = handleAuthError(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json(
-      {
-        message: "Failed to update shipping method.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to update shipping method." },
+      { status: 500 },
     );
   }
 }
@@ -142,22 +170,20 @@ export async function PATCH(req: Request, { params }: RouteContext) {
  */
 export async function DELETE(req: Request, { params }: RouteContext) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!tenant) {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        {
-          message: "Tenant not found",
-        },
-        {
-          status: 404,
-        },
+        { message: "Your demo session has expired. Please restart the demo." },
+        { status: 401 },
       );
     }
 
     const { id } = await params;
 
-    // Prevent deleting methods that still have rates
     const method = await prisma.shippingMethod.findFirst({
       where: {
         id,
@@ -174,13 +200,13 @@ export async function DELETE(req: Request, { params }: RouteContext) {
 
     if (!method) {
       return NextResponse.json(
-        {
-          message: "Shipping method not found.",
-        },
-        {
-          status: 404,
-        },
+        { message: "Shipping method not found." },
+        { status: 404 },
       );
+    }
+
+    if (demoMode && method.demoVisitorId !== demoVisitorId) {
+      return NextResponse.json({ message: OWNERSHIP_ERROR }, { status: 403 });
     }
 
     if (method.rates.length > 0) {
@@ -189,32 +215,32 @@ export async function DELETE(req: Request, { params }: RouteContext) {
           message:
             "Delete all shipping rates before deleting this shipping method.",
         },
-        {
-          status: 400,
-        },
+        { status: 400 },
       );
     }
 
-    await prisma.shippingMethod.delete({
+    const result = await prisma.shippingMethod.deleteMany({
       where: {
         id,
         tenantId: tenant.id,
+        ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
       },
     });
 
-    return NextResponse.json({
-      success: true,
-    });
+    if (result.count === 0) {
+      return NextResponse.json({ message: OWNERSHIP_ERROR }, { status: 403 });
+    }
+
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[DELETE_SHIPPING_METHOD]", error);
 
+    const authResponse = handleAuthError(error);
+    if (authResponse) return authResponse;
+
     return NextResponse.json(
-      {
-        message: "Failed to delete shipping method.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to delete shipping method." },
+      { status: 500 },
     );
   }
 }

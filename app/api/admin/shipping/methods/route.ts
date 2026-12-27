@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!tenant) {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        {
-          message: "Tenant not found",
-        },
-        {
-          status: 404,
-        },
+        { message: "Your demo session has expired. Please restart the demo." },
+        { status: 401 },
       );
     }
 
@@ -30,27 +30,18 @@ export async function POST(req: Request) {
 
     if (!zoneId) {
       return NextResponse.json(
-        {
-          message: "Shipping zone is required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Shipping zone is required." },
+        { status: 400 },
       );
     }
 
     if (!name?.trim()) {
       return NextResponse.json(
-        {
-          message: "Method name is required.",
-        },
-        {
-          status: 400,
-        },
+        { message: "Method name is required." },
+        { status: 400 },
       );
     }
 
-    // Verify zone belongs to this tenant
     const zone = await prisma.shippingZone.findFirst({
       where: {
         id: zoneId,
@@ -60,16 +51,11 @@ export async function POST(req: Request) {
 
     if (!zone) {
       return NextResponse.json(
-        {
-          message: "Shipping zone not found.",
-        },
-        {
-          status: 404,
-        },
+        { message: "Shipping zone not found." },
+        { status: 404 },
       );
     }
 
-    // Prevent duplicate names within the same zone
     const existing = await prisma.shippingMethod.findFirst({
       where: {
         tenantId: tenant.id,
@@ -87,15 +73,14 @@ export async function POST(req: Request) {
           message:
             "A shipping method with this name already exists in this zone.",
         },
-        {
-          status: 409,
-        },
+        { status: 409 },
       );
     }
 
     const method = await prisma.shippingMethod.create({
       data: {
         tenantId: tenant.id,
+        demoVisitorId: demoMode ? demoVisitorId : null,
         zoneId,
         name: name.trim(),
         description: description?.trim() || null,
@@ -105,19 +90,24 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json(method, {
-      status: 201,
-    });
+    return NextResponse.json(method, { status: 201 });
   } catch (error) {
     console.error("[CREATE_SHIPPING_METHOD]", error);
 
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error instanceof Error && error.message === "Forbidden") {
+      return NextResponse.json(
+        { message: "You do not have permission to manage shipping methods." },
+        { status: 403 },
+      );
+    }
+
     return NextResponse.json(
-      {
-        message: "Failed to create shipping method.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to create shipping method." },
+      { status: 500 },
     );
   }
 }

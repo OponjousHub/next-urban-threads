@@ -348,13 +348,13 @@ model StorefrontSession {
   orders     Order[]
 
   demoVisitorId String?
-  userId     String?
-  startedAt  DateTime @default(now())
-  lastSeenAt DateTime @default(now())
+  userId        String?
+  startedAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
 
-  demoVisitor   DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  user   User?  @relation(fields: [userId], references: [id])
+  demoVisitor DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id])
 
   @@unique([tenantId, sessionKey])
   @@index([tenantId, startedAt])
@@ -700,22 +700,25 @@ model InventoryLog {
 }
 
 model ShippingZone {
-  id          String   @id @default(cuid())
-  tenantId    String
-  name        String
-  description String?
-  states      String[]
-  country     String
-  active      Boolean  @default(true)
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  description   String?
+  states        String[]
+  country       String
+  demoVisitorId String?
+  active        Boolean  @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  demoVisitor DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
 
   methods ShippingMethod[]
   rates   ShippingRate[]
 
+  @@index([demoVisitorId])
   @@index([tenantId])
 }
 
@@ -724,8 +727,9 @@ model ShippingMethod {
   tenantId String
   zoneId   String
 
-  name        String
-  description String?
+  name          String
+  description   String?
+  demoVisitorId String?
 
   active Boolean @default(true)
 
@@ -735,12 +739,14 @@ model ShippingMethod {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  zone   ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  zone        ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  demoVisitor DemoVisitor? @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
 
   rates ShippingRate[]
   order Order[]
 
+  @@index([demoVisitorId])
   @@index([tenantId])
   @@index([zoneId])
 }
@@ -752,8 +758,9 @@ model ShippingRate {
   zoneId   String
   methodId String
 
-  name        String
-  description String?
+  name          String
+  description   String?
+  demoVisitorId String?
 
   amount Decimal @db.Decimal(10, 2)
 
@@ -770,9 +777,12 @@ model ShippingRate {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  zone   ShippingZone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
-  method ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  zone        ShippingZone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  method      ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Cascade)
+  demoVisitor DemoVisitor?   @relation(fields: [demoVisitorId], references: [id], onDelete: SetNull)
+
+  @@index([demoVisitorId])
 }
 
 model CancellationRequest {
@@ -792,24 +802,27 @@ model CancellationRequest {
 }
 
 model DemoVisitor {
-  id            String         @id @default(cuid())
-  tokenHash     String         @unique
-  createdAt     DateTime       @default(now())
-  lastSeenAt    DateTime       @default(now())
-  expiresAt     DateTime
-  users         User[]
-  products      Product[]
-  orders        Order[]
-  addresses     Address[]
-  reviews       Review[]
-  categories    Category[]
-  coupons       Coupon[]
-  newsletters   Newsletter[]
-  contacts      Contact[]
-  faqs          FAQ[]
-  cartItems     CartItem[]
-  wishlistItems WishlistItem[]
+  id                 String              @id @default(cuid())
+  tokenHash          String              @unique
+  createdAt          DateTime            @default(now())
+  lastSeenAt         DateTime            @default(now())
+  expiresAt          DateTime
+  users              User[]
+  products           Product[]
+  orders             Order[]
+  addresses          Address[]
+  reviews            Review[]
+  categories         Category[]
+  coupons            Coupon[]
+  newsletters        Newsletter[]
+  contacts           Contact[]
+  faqs               FAQ[]
+  cartItems          CartItem[]
+  wishlistItems      WishlistItem[]
   storefrontSessions StorefrontSession[]
+  shippingZones      ShippingZone[]
+  shippingMethods    ShippingMethod[]
+  shippingRates      ShippingRate[]
 
   @@index([expiresAt])
 }

@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/utils/prisma";
-import { getDefaultTenant } from "@/app/lib/getDefaultTenant";
+import { requireAdminOrOwner } from "@/lib/server/auth";
+import { getDemoVisitorId } from "@/lib/server/demo-visitor";
 
 export async function POST(req: Request) {
   try {
-    const tenant = await getDefaultTenant();
+    const { tenant } = await requireAdminOrOwner();
 
-    if (!tenant) {
+    const demoMode = process.env.DEMO_MODE === "true";
+    const demoVisitorId = demoMode ? await getDemoVisitorId() : null;
+
+    if (demoMode && !demoVisitorId) {
       return NextResponse.json(
-        { message: "Tenant not found." },
-        { status: 404 },
+        { message: "Your demo session has expired. Please restart the demo." },
+        { status: 401 },
       );
     }
 
@@ -51,14 +55,18 @@ export async function POST(req: Request) {
       );
     }
 
-    if (amount === undefined || amount === null || Number(amount) < 0) {
+    if (
+      amount === undefined ||
+      amount === null ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) < 0
+    ) {
       return NextResponse.json(
         { message: "Shipping amount is invalid." },
         { status: 400 },
       );
     }
 
-    // Verify method belongs to tenant and selected zone
     const method = await prisma.shippingMethod.findFirst({
       where: {
         id: methodId,
@@ -74,7 +82,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Prevent duplicate names within the same shipping method
     const existing = await prisma.shippingRate.findFirst({
       where: {
         tenantId: tenant.id,
@@ -96,11 +103,10 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validate order amount range
     if (
-      minOrderAmount !== null &&
-      maxOrderAmount !== null &&
-      minOrderAmount > maxOrderAmount
+      minOrderAmount != null &&
+      maxOrderAmount != null &&
+      Number(minOrderAmount) > Number(maxOrderAmount)
     ) {
       return NextResponse.json(
         {
@@ -110,8 +116,11 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validate weight range
-    if (minWeight !== null && maxWeight !== null && minWeight > maxWeight) {
+    if (
+      minWeight != null &&
+      maxWeight != null &&
+      Number(minWeight) > Number(maxWeight)
+    ) {
       return NextResponse.json(
         {
           message: "Minimum weight cannot exceed maximum weight.",
@@ -120,61 +129,59 @@ export async function POST(req: Request) {
       );
     }
 
-    // Only one default rate per shipping method
-    if (isDefault) {
-      await prisma.shippingRate.updateMany({
-        where: {
-          tenantId: tenant.id,
-          methodId,
-          isDefault: true,
-        },
+    const rate = await prisma.$transaction(async (tx) => {
+      if (isDefault) {
+        await tx.shippingRate.updateMany({
+          where: {
+            tenantId: tenant.id,
+            methodId,
+            isDefault: true,
+            ...(demoMode ? { demoVisitorId: demoVisitorId! } : {}),
+          },
+          data: {
+            isDefault: false,
+          },
+        });
+      }
+
+      return tx.shippingRate.create({
         data: {
-          isDefault: false,
+          tenantId: tenant.id,
+          demoVisitorId: demoMode ? demoVisitorId : null,
+          zoneId,
+          methodId,
+          name: name.trim(),
+          description: description?.trim() || null,
+          amount,
+          minOrderAmount: minOrderAmount ?? null,
+          maxOrderAmount: maxOrderAmount ?? null,
+          minWeight: minWeight ?? null,
+          maxWeight: maxWeight ?? null,
+          priority: priority ?? 1,
+          active: active ?? true,
+          isDefault: isDefault ?? false,
         },
       });
-    }
-
-    const rate = await prisma.shippingRate.create({
-      data: {
-        tenantId: tenant.id,
-
-        zoneId,
-
-        methodId,
-
-        name: name.trim(),
-
-        description: description?.trim() || null,
-
-        amount,
-
-        minOrderAmount,
-
-        maxOrderAmount,
-
-        minWeight,
-
-        maxWeight,
-
-        priority: priority ?? 1,
-
-        active: active ?? true,
-
-        isDefault: isDefault ?? false,
-      },
     });
 
     return NextResponse.json(rate, { status: 201 });
   } catch (error) {
     console.error("[CREATE_SHIPPING_RATE]", error);
 
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    if (error instanceof Error && error.message === "Forbidden") {
+      return NextResponse.json(
+        { message: "You do not have permission to manage shipping rates." },
+        { status: 403 },
+      );
+    }
+
     return NextResponse.json(
-      {
-        message: "Failed to create shipping rate.",
-      },
-      {
-        status: 500,
-      },
+      { message: "Failed to create shipping rate." },
+      { status: 500 },
     );
   }
 }
