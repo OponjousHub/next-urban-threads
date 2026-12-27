@@ -35,7 +35,11 @@ function calculateRefundAmount(items: RefundRequestInput["items"]) {
   );
 }
 
-export async function submitRefundRequest(data: RefundRequestInput) {
+export async function submitRefundRequest(
+  data: RefundRequestInput,
+  userId: string,
+  demoVisitorId: string | null = null,
+) {
   const tenant = await getDefaultTenant();
 
   if (!tenant) {
@@ -47,6 +51,8 @@ export async function submitRefundRequest(data: RefundRequestInput) {
     where: {
       id: data.orderId,
       tenantId: tenant.id,
+      userId,
+      ...(process.env.DEMO_MODE === "true" ? { demoVisitorId } : {}),
     },
     include: {
       user: {

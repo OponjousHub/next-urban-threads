@@ -64,7 +64,6 @@ export default function RefundReviewModal({
         "Reason required",
         "Please provide a reason for rejecting this refund.",
       );
-
       return;
     }
 
@@ -102,6 +101,15 @@ export default function RefundReviewModal({
       const data = await response.json().catch(() => null);
 
       appToast.dismiss(loadingToast);
+
+      if (response.status === 403) {
+        appToast.warning(
+          "Not allowed",
+          data?.message ||
+            "You can only manage refunds for orders created during your own demo session.",
+        );
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(
