@@ -1,12 +1,14 @@
 {
-  "crons": [
-    {
+  "schedules": {
+    "cleanup-demo-visitors": {
+      "schedule": "*/15 * * * *",
       "path": "/api/cron/cleanup-demo-visitors",
-      "schedule": "0 1 * * *"
+      "requestMethod": "GET"
     },
-    {
+    "expire-pending-orders": {
+      "schedule": "0 2 * * *",
       "path": "/api/cron/expire-pending-orders",
-      "schedule": "0 2 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

@@ -5,7 +5,8 @@ import { prisma } from "@/utils/prisma";
 export const runtime = "nodejs";
 
 const COOKIE_NAME = "raynta_demo_visitor";
-const VISITOR_LIFETIME_MS = 24 * 60 * 60 * 1000;
+// const VISITOR_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const VISITOR_LIFETIME_MS = 30 * 60 * 1000;
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");

@@ -70,6 +70,26 @@ export async function GET(req: NextRequest) {
             const categoryIds = categories.map((item) => item.id);
             const couponIds = coupons.map((item) => item.id);
 
+            const [shippingZones, shippingMethods, shippingRates] =
+              await Promise.all([
+                tx.shippingZone.findMany({
+                  where: { demoVisitorId: visitorId },
+                  select: { id: true },
+                }),
+                tx.shippingMethod.findMany({
+                  where: { demoVisitorId: visitorId },
+                  select: { id: true },
+                }),
+                tx.shippingRate.findMany({
+                  where: { demoVisitorId: visitorId },
+                  select: { id: true },
+                }),
+              ]);
+
+            const shippingZoneIds = shippingZones.map((item) => item.id);
+            const shippingMethodIds = shippingMethods.map((item) => item.id);
+            const shippingRateIds = shippingRates.map((item) => item.id);
+
             // -------------------------------------------------
             // 1. SAFETY CHECKS
             // Abort rather than deleting records belonging to
@@ -307,6 +327,77 @@ export async function GET(req: NextRequest) {
               }
             }
 
+            // A visitor-owned zone must not contain shipping methods or rates
+            // belonging to another visitor or baseline data.
+            if (shippingZoneIds.length) {
+              const [externalMethods, externalRates] = await Promise.all([
+                tx.shippingMethod.findMany({
+                  where: {
+                    zoneId: { in: shippingZoneIds },
+                    OR: [
+                      { demoVisitorId: null },
+                      { demoVisitorId: { not: visitorId } },
+                    ],
+                  },
+                  select: { id: true },
+                }),
+                tx.shippingRate.findMany({
+                  where: {
+                    zoneId: { in: shippingZoneIds },
+                    OR: [
+                      { demoVisitorId: null },
+                      { demoVisitorId: { not: visitorId } },
+                    ],
+                  },
+                  select: { id: true },
+                }),
+              ]);
+
+              if (externalMethods.length || externalRates.length) {
+                throw new Error(
+                  "Visitor shipping zones contain shipping records belonging to other data.",
+                );
+              }
+            }
+
+            // A visitor-owned method must not contain rates belonging
+            // to another visitor or baseline data.
+            if (shippingMethodIds.length) {
+              const externalRates = await tx.shippingRate.findMany({
+                where: {
+                  methodId: { in: shippingMethodIds },
+                  demoVisitorId: { not: visitorId },
+                },
+                select: { id: true },
+              });
+
+              if (externalRates.length) {
+                throw new Error(
+                  "Visitor shipping methods contain rates belonging to other data.",
+                );
+              }
+
+              // A visitor-owned shipping method must not be referenced
+              // by orders belonging to another visitor or baseline data.
+              const externalOrders = await tx.shippingMethod.findMany({
+                where: {
+                  id: { in: shippingMethodIds },
+                  order: {
+                    some: {
+                      demoVisitorId: { not: visitorId },
+                    },
+                  },
+                },
+                select: { id: true },
+              });
+
+              if (externalOrders.length) {
+                throw new Error(
+                  "Visitor shipping methods are referenced by external orders.",
+                );
+              }
+            }
+
             // -------------------------------------------------
             // 2. COLLECT REVIEWS AND REFUNDS
             // -------------------------------------------------
@@ -476,6 +567,24 @@ export async function GET(req: NextRequest) {
             }
 
             // -------------------------------------------------
+            // DELETE VISITOR SHIPPING CONFIGURATION
+            // Orders have already been deleted.
+            // Delete children before parents.
+            // -------------------------------------------------
+
+            await tx.shippingRate.deleteMany({
+              where: { demoVisitorId: visitorId },
+            });
+
+            await tx.shippingMethod.deleteMany({
+              where: { demoVisitorId: visitorId },
+            });
+
+            await tx.shippingZone.deleteMany({
+              where: { demoVisitorId: visitorId },
+            });
+
+            // -------------------------------------------------
             // 7. DELETE VISITOR SESSIONS AND USERS
             // -------------------------------------------------
 
@@ -510,6 +619,18 @@ export async function GET(req: NextRequest) {
             await tx.user.deleteMany({
               where: { demoVisitorId: visitorId },
             });
+
+            // Remove notifications and notification settings
+            // belonging to visitor-created admin accounts.
+            if (userIds.length) {
+              await tx.adminNotification.deleteMany({
+                where: { adminId: { in: userIds } },
+              });
+
+              await tx.adminNotificationSettings.deleteMany({
+                where: { adminId: { in: userIds } },
+              });
+            }
 
             // -------------------------------------------------
             // 8. DELETE REMAINING VISITOR-OWNED DATA
@@ -554,12 +675,21 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      expiredFound: expiredVisitors.length,
-      visitorsDeleted: deleted,
-      visitorsFailed: failed,
-    });
+    return NextResponse.json(
+      {
+        success: failed === 0,
+        expiredFound: expiredVisitors.length,
+        visitorsDeleted: deleted,
+        visitorsFailed: failed,
+        message:
+          failed > 0
+            ? "Some expired demo visitors could not be cleaned up. Check server logs."
+            : "Demo visitor cleanup completed.",
+      },
+      {
+        status: failed > 0 ? 500 : 200,
+      },
+    );
   } catch (error) {
     console.error("Demo visitor cleanup cron failed:", error);
 

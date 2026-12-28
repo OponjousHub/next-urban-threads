@@ -59,3 +59,5 @@ refund.service.ts.backup
 urban-threads-audit.txt
 
 backups/
+.vercel
+.env*

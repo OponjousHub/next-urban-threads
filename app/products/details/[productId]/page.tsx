@@ -38,6 +38,20 @@ export default async function ProductDetailPage({
 
   if (!product) notFound();
 
+  const diagnosticReviews = await prisma.review.findMany({
+    where: {
+      productId,
+      tenantId: tenant.id,
+    },
+    select: {
+      id: true,
+      productId: true,
+      tenantId: true,
+      status: true,
+      demoVisitorId: true,
+    },
+  });
+
   const reviews = await prisma.review.findMany({
     where: {
       productId,
