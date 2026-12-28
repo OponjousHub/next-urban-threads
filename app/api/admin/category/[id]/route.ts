@@ -132,8 +132,13 @@ export async function PATCH(req: Request, { params }: Params) {
       category.demoVisitorId !== demoVisitorId
     ) {
       return NextResponse.json(
-        { error: "Category not found" },
-        { status: 404 },
+        {
+          message:
+            category.demoVisitorId === null
+              ? "This is a shared demo category and cannot be modified."
+              : "You can only modify categories created in your own demo session.",
+        },
+        { status: 403 },
       );
     }
 
@@ -380,8 +385,13 @@ export async function DELETE(req: Request, { params }: Params) {
 
     if (demoMode && category.demoVisitorId !== demoVisitorId) {
       return NextResponse.json(
-        { error: "Category not found" },
-        { status: 404 },
+        {
+          message:
+            category.demoVisitorId === null
+              ? "This is a shared demo category and cannot be deleted."
+              : "You can only delete categories created in your own demo session.",
+        },
+        { status: 403 },
       );
     }
 
