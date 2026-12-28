@@ -43,17 +43,13 @@ export default async function ProductDetailPage({
       productId,
       tenantId: tenant.id,
       status: "APPROVED",
-      ...(demoMode
-        ? {
-            OR: [
-              { demoVisitorId: null },
-              ...(demoVisitorId ? [{ demoVisitorId }] : []),
-            ],
-          }
-        : {}),
     },
-    include: { user: true },
-    orderBy: { createdAt: "desc" },
+    include: {
+      user: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
   });
 
   let canReview = false;
