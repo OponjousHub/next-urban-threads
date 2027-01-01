@@ -81,7 +81,7 @@ export default function UserMenu({ user, onRemoveAvater, role }: Props) {
             >
               My Orders
             </Link>
-            {(role === "ADMIN" || role === "OWNER") && (
+            {(user.role === "ADMIN" || user.role === "OWNER") && (
               <Link
                 href="/admin"
                 className="flex items-center min-h-[46px] md:min-h-0 px-3 py-3 md:py-2 rounded-lg text-[15px] md:text-sm text-gray-700 hover:bg-gray-100 transition"

@@ -53,7 +53,7 @@ export function AdminToast({
         flex
         items-start
         gap-4
-        w-[420px]
+        w-[calc(100vw-2rem)] sm:w-[420px] max-w-[420px]
         rounded-2xl
         border
         bg-white

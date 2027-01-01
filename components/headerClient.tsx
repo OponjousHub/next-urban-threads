@@ -14,7 +14,7 @@ import { useRouter, usePathname } from "next/navigation";
 type User = {
   id: string;
   name: string;
-  role: "ADMIN" | "USER";
+  role: "ADMIN" | "USER" | "OWNER";
 };
 
 type Category = {
